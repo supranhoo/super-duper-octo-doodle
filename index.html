@@ -3,7 +3,7 @@
 <style>*{box-sizing:border-box}body{margin:0;background:#f4f5f1;color:#20392f;font:16px/1.5 system-ui}header{padding:18px 5%;background:#183c32;color:white}main{max-width:1120px;margin:32px auto;padding:0 20px;display:grid;grid-template-columns:minmax(270px,1fr) 2fr;gap:24px}section{background:white;border:1px solid #d3dcd6;border-radius:12px;padding:24px}h1,h2{margin:0 0 18px}label{display:block;font-weight:600;margin:14px 0 5px}textarea,select,input{width:100%;padding:10px;border:1px solid #8c9f96;border-radius:6px;font:inherit}button{background:#235947;color:white;padding:10px 15px;margin:12px 5px 0 0;border:0;border-radius:6px;font:inherit;cursor:pointer}button:disabled{opacity:.55}#draft{min-height:380px}@media(max-width:740px){main{grid-template-columns:1fr}}</style>
 <header><strong>Optra360 AI Studio</strong></header><main><section><details id="claudeSettings" hidden><summary>Claude settings</summary><label for="claudeModel">Claude model ID</label><input id="claudeModel"><label for="claudeKey">New API key</label><input id="claudeKey" type="password" autocomplete="off" placeholder="Leave blank to keep current key"><button id="loadModels">Load available models</button><select id="modelChoices" aria-label="Available Claude models" hidden></select><button id="saveClaude">Test and save</button><p id="claudeMessage" role="status"></p></details><h2>Projects</h2><label for="project">Current project</label><select id="project"></select><button id="addProject">New project</button><label for="document">Document</label><select id="document"></select><label for="template">New document template</label><select id="template"><option value="">Blank document</option><option value="training">PMS training module</option><option value="scorecard">KRA and KPI scorecard</option><option value="workbook">Class 3 Olympiad workbook</option></select><button id="addDocument">New document</button><h2 style="margin-top:24px">Document brief</h2><label for="title">Document title</label><input id="title" value="Training module"><label for="brief">Purpose and audience</label><textarea id="brief" rows="4"></textarea><label for="referenceFile">Import a reference</label><input type="file" id="referenceFile" accept=".pdf,.docx,.txt"><small>PDF, DOCX or UTF-8 text · up to 8 MB</small><label for="reference">Reference text</label><textarea id="reference" rows="6"></textarea><label for="outline">Outline · one heading per line</label><textarea id="outline" rows="5">Learning objectives
 Worked example
-Practice questions</textarea><label for="section">Section to generate</label><select id="section"></select><button id="generate">Generate section</button></section><section><h1>Document editor</h1><label for="draft">Editable Markdown</label><textarea id="draft"></textarea><label for="format">Export format</label><select id="format"><option value="docx">Word document (.docx)</option><option value="print">Print / Save as PDF</option><option value="html">HTML</option><option value="md" selected>Markdown</option><option value="txt">Plain text</option></select><label for="orientation">Page orientation</label><select id="orientation"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select><button id="download">Export document</button><details><summary>Saved revisions</summary><button id="snapshot">Save revision on this computer</button><label for="revisions">Revision history</label><select id="revisions"></select><button id="finalize" hidden>Mark selected revision final</button><button id="restore" disabled>Open as new document</button><div id="sharing" hidden><label for="recipient">Share selected revision with account</label><input id="recipient" autocomplete="off"><button id="shareRevision">Send a copy</button></div></details><details id="reviewPanel" hidden><summary>Review centre</summary><div id="submitReview" hidden><label for="reviewer">Reviewer username</label><input id="reviewer"><button id="submitForReview">Submit selected saved revision</button></div><button id="refreshReviews">Refresh reviews</button><label for="reviewList">Submitted revisions</label><select id="reviewList"></select><pre style="white-space:pre-wrap;overflow-wrap:anywhere" id="reviewPreview"></pre><div id="reviewDecision" hidden><label for="reviewNote">Reviewer comments</label><textarea id="reviewNote"></textarea><button id="approve">Approve revision</button><button id="requestChanges">Request changes</button></div></details><p id="status" role="status"></p></section></main>
+Practice questions</textarea><label for="section">Section to generate</label><select id="section"></select><button id="generate">Generate section</button></section><section><h1>Document editor</h1><label for="draft">Editable Markdown</label><textarea id="draft"></textarea><label for="format">Export format</label><select id="format"><option value="docx">Word document (.docx)</option><option value="print">Print / Save as PDF</option><option value="html">HTML</option><option value="md" selected>Markdown</option><option value="txt">Plain text</option></select><label for="orientation">Page orientation</label><select id="orientation"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select><button id="download">Export document</button><details><summary>Generation usage</summary><p id="usageSummary"></p><table id="usageTable" hidden><thead><tr><th>Generated</th><th>Section</th><th>Input tokens</th><th>Output tokens</th></tr></thead><tbody id="usageRows"></tbody></table></details><details><summary>Saved revisions</summary><button id="snapshot">Save revision on this computer</button><label for="revisions">Revision history</label><select id="revisions"></select><button id="finalize" hidden>Mark selected revision final</button><button id="restore" disabled>Open as new document</button><div id="sharing" hidden><label for="recipient">Share selected revision with account</label><input id="recipient" autocomplete="off"><button id="shareRevision">Send a copy</button></div></details><details id="reviewPanel" hidden><summary>Review centre</summary><div id="submitReview" hidden><label for="reviewer">Reviewer username</label><input id="reviewer"><button id="submitForReview">Submit selected saved revision</button></div><button id="refreshReviews">Refresh reviews</button><label for="reviewList">Submitted revisions</label><select id="reviewList"></select><pre style="white-space:pre-wrap;overflow-wrap:anywhere" id="reviewPreview"></pre><div id="reviewDecision" hidden><label for="reviewNote">Reviewer comments</label><textarea id="reviewNote"></textarea><button id="approve">Approve revision</button><button id="requestChanges">Request changes</button></div></details><p id="status" role="status"></p></section></main>
 <script>
 const field = id => document.getElementById(id);
 const ids = ['title','brief','reference','outline','draft'];
@@ -38,6 +38,26 @@ function newProject(name) {
   persist('project/' + projectId, name);
   newDoc();
 }
+function showUsage(entries = []) {
+  const list = field('usageRows');
+  list.replaceChildren();
+  let input = 0, output = 0;
+  for (const entry of entries) {
+    input += entry.input;
+    output += entry.output;
+    const row = document.createElement('tr');
+    for (const value of [new Date(entry.time).toLocaleString(), entry.section, entry.input.toLocaleString(), entry.output.toLocaleString()]) {
+      const cell = document.createElement('td');
+      cell.textContent = value;
+      row.append(cell);
+    }
+    list.prepend(row);
+  }
+  field('usageSummary').textContent = entries.length
+    ? entries.length+' recorded · '+input.toLocaleString()+' input + '+output.toLocaleString()+' output = '+(input+output).toLocaleString()+' tokens'
+    : 'No generation usage recorded for this draft.';
+  field('usageTable').hidden = !entries.length;
+}
 function display() {
   field('project').replaceChildren(...Array.from(projects, ([id,name]) => new Option(name,id)));
   field('project').value = projectId;
@@ -48,6 +68,7 @@ function display() {
   field('document').value = documentId;
   for (const id of ids) field(id).value = docs.get(documentId)[id] ?? defaults[id];
   refreshOutline();
+  showUsage(docs.get(documentId).usage);
 }
 try {
   for (const key of Object.keys(localStorage).filter(key => key.startsWith(prefix))) {
@@ -118,7 +139,13 @@ field('generate').onclick = async () => {
     const result = await response.json();
     if (!response.ok) throw Error(result.error);
     field('draft').value += (field('draft').value?'\n\n':'')+'## '+payload.section+'\n\n'+result.text;
-    field('status').textContent='Section appended. Input tokens '+result.usage.input_tokens+' · Output tokens '+result.usage.output_tokens+(result.truncated?' · Output limit reached.':'');
+    const input=result.usage?.input_tokens, output=result.usage?.output_tokens;
+    const doc=docs.get(documentId);
+    if(Number.isSafeInteger(input) && Number.isSafeInteger(output) && input>=0 && output>=0){
+      (doc.usage ??= []).push({section:payload.section,time:new Date().toISOString(),input,output});
+      showUsage(doc.usage);
+    }
+    field('status').textContent='Section appended.'+(result.truncated?' Output limit reached.':'');
     save();
   } catch(e) {field('status').textContent=e.message;}
   finally {controls.forEach(id => field(id).disabled = false);}
@@ -255,6 +282,7 @@ field('restore').onclick = async () => {
     if (readOnly) {
       for (const id of ids) field(id).value = record[id];
       refreshOutline();
+      showUsage();
       field('status').textContent = 'Viewing saved revision.';
       return;
     }
