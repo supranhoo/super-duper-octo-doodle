@@ -8,7 +8,8 @@ Practice questions</textarea><label for="section">Section to generate</label><se
 const field = id => document.getElementById(id);
 const ids = ['title','brief','reference','outline','draft'];
 const defaults = Object.fromEntries(ids.map(id => [id, field(id).value]));
-const prefix = 'optra360-projects-v2/';
+const accountName = document.documentElement.dataset.account;
+const prefix = accountName ? 'optra360-account/'+accountName+'/' : 'optra360-projects-v2/';
 let projectId;
 let documentId;
 const projects = new Map();
@@ -57,7 +58,7 @@ try {
 if (!projects.size) {
   newProject('My projects');
   try {
-    const legacy = JSON.parse(localStorage.getItem('optra360-draft-v1'));
+    const legacy = !accountName && JSON.parse(localStorage.getItem('optra360-draft-v1'));
     if (legacy) {
       Object.assign(docs.get(documentId), Object.fromEntries(ids.filter(id => typeof legacy[id] === 'string').map(id => [id,legacy[id]])));
       persist('doc/' + documentId, docs.get(documentId));
