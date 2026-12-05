@@ -29,3 +29,9 @@ Choose an export format below the editor. Word exports editable headings, paragr
 For account mode, set OPTRA_ACCOUNTS_JSON to a JSON object mapping lowercase usernames to distinct passwords of at least 16 characters in the server environment before startup. Keep the actual value outside Git. Restart after changing accounts. An absent variable enables the original local pilot. Invalid configuration stops startup.
 
 Each signed-in account gets its own server revision directory. Existing single-user revisions stay in the original workspace. Sessions expire after eight hours or on restart. Drafts autosave in browser storage under the account name. Use separate OS or browser profiles on shared computers because users of a browser profile can inspect its local storage. Save a server revision before changing devices. The server continues to bind to loopback. Account mode currently supports private workspaces; project sharing and role delegation are pending.
+
+### Creator and viewer accounts
+
+Existing password-string accounts keep creator access. To give an account read-only access, set its configuration value to an object with password and role fields. Supported roles are creator and viewer. Restart after changing configuration.
+
+Creators can select a saved revision, enter another configured username and send a copy. The recipient can open it under Saved revisions after refreshing their page. This shares all fields of that snapshot, including its reference text. Subsequent changes stay private until a new revision is shared. Viewers can read and export their revisions. The server rejects their generation, import, save and share requests.
