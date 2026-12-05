@@ -1,3 +1,5 @@
+import {execFile} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 import http from 'node:http';
 import {homedir} from 'node:os';
 import {join} from 'node:path';
@@ -19,6 +21,40 @@ const server = http.createServer(async (req, res) => {
       res.end(page);
     } catch { reply(500,{error:'Editor unavailable.'}); }
     return;
+  }
+  if (req.method === 'POST' && ['/references/pdf','/references/docx','/references/txt'].includes(req.url)) {
+    if (req.headers.origin !== origin) return reply(403,{error:'Invalid origin.'});
+    try {
+      const chunks = [];
+      let bytes = 0;
+      for await (const chunk of req) {
+        bytes += chunk.length;
+        if (bytes > 8 * 1024 * 1024) return reply(413,{error:'Choose a file under 8 MB.'});
+        chunks.push(chunk);
+      }
+      const buffer = Buffer.concat(chunks);
+      const type = req.url.split('/').pop();
+      let text;
+      if (type === 'txt') {
+        text = new TextDecoder('utf-8',{fatal:true}).decode(buffer);
+      } else {
+        const output = await new Promise((resolve,reject) => {
+          const worker = execFile(process.execPath,['--max-old-space-size=192',fileURLToPath(new URL('./extract-reference.mjs',import.meta.url)),type],
+            {timeout:30000,maxBuffer:1024*1024,windowsHide:true},(error,stdout) => error ? reject(error) : resolve(stdout));
+          worker.stdin.on('error',reject);
+          worker.stdin.end(buffer);
+        });
+        const marker = '\nOPTRA_RESULT ';
+        const index = output.lastIndexOf(marker);
+        if (index < 0) throw Error('Missing parser result');
+        const result = JSON.parse(output.slice(index + marker.length));
+        if (result.error) return reply(422,{error:result.error});
+        text = result.text;
+      }
+      if (!text.trim()) return reply(422,{error:'No readable text found. Scanned pages require OCR.'});
+      if (Buffer.byteLength(text) > 80000) return reply(413,{error:'Use a shorter reference excerpt (up to 80 KB of text).'});
+      return reply(200,{text});
+    } catch { return reply(422,{error:'Import failed. Use an unprotected PDF, DOCX or UTF-8 text file.'}); }
   }
   if (req.url === '/revisions' || req.url.startsWith('/revisions/')) {
     const directory = join(homedir(), '.optra360', 'revisions');
