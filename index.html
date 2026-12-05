@@ -3,11 +3,12 @@
 <style>*{box-sizing:border-box}body{margin:0;background:#f4f5f1;color:#20392f;font:16px/1.5 system-ui}header{padding:18px 5%;background:#183c32;color:white}main{max-width:1120px;margin:32px auto;padding:0 20px;display:grid;grid-template-columns:minmax(270px,1fr) 2fr;gap:24px}section{background:white;border:1px solid #d3dcd6;border-radius:12px;padding:24px}h1,h2{margin:0 0 18px}label{display:block;font-weight:600;margin:14px 0 5px}textarea,select,input{width:100%;padding:10px;border:1px solid #8c9f96;border-radius:6px;font:inherit}button{background:#235947;color:white;padding:10px 15px;margin:12px 5px 0 0;border:0;border-radius:6px;font:inherit;cursor:pointer}button:disabled{opacity:.55}#draft{min-height:380px}@media(max-width:740px){main{grid-template-columns:1fr}}</style>
 <header><strong>Optra360 AI Studio</strong></header><main><section><h2>Projects</h2><label for="project">Current project</label><select id="project"></select><button id="addProject">New project</button><label for="document">Document</label><select id="document"></select><label for="template">New document template</label><select id="template"><option value="">Blank document</option><option value="training">PMS training module</option><option value="scorecard">KRA and KPI scorecard</option><option value="workbook">Class 3 Olympiad workbook</option></select><button id="addDocument">New document</button><h2 style="margin-top:24px">Document brief</h2><label for="title">Document title</label><input id="title" value="Training module"><label for="brief">Purpose and audience</label><textarea id="brief" rows="4"></textarea><label for="referenceFile">Import a reference</label><input type="file" id="referenceFile" accept=".pdf,.docx,.txt"><small>PDF, DOCX or UTF-8 text · up to 8 MB</small><label for="reference">Reference text</label><textarea id="reference" rows="6"></textarea><label for="outline">Outline · one heading per line</label><textarea id="outline" rows="5">Learning objectives
 Worked example
-Practice questions</textarea><label for="section">Section to generate</label><select id="section"></select><button id="generate">Generate section</button></section><section><h1>Document editor</h1><label for="draft">Editable Markdown</label><textarea id="draft"></textarea><label for="format">Export format</label><select id="format"><option value="docx">Word document (.docx)</option><option value="print">Print / Save as PDF</option><option value="html">HTML</option><option value="md" selected>Markdown</option><option value="txt">Plain text</option></select><label for="orientation">Page orientation</label><select id="orientation"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select><button id="download">Export document</button><details><summary>Saved revisions</summary><button id="snapshot">Save revision on this computer</button><label for="revisions">Revision history</label><select id="revisions"></select><button id="restore" disabled>Open as new document</button></details><p id="status" role="status"></p></section></main>
+Practice questions</textarea><label for="section">Section to generate</label><select id="section"></select><button id="generate">Generate section</button></section><section><h1>Document editor</h1><label for="draft">Editable Markdown</label><textarea id="draft"></textarea><label for="format">Export format</label><select id="format"><option value="docx">Word document (.docx)</option><option value="print">Print / Save as PDF</option><option value="html">HTML</option><option value="md" selected>Markdown</option><option value="txt">Plain text</option></select><label for="orientation">Page orientation</label><select id="orientation"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select><button id="download">Export document</button><details><summary>Saved revisions</summary><button id="snapshot">Save revision on this computer</button><label for="revisions">Revision history</label><select id="revisions"></select><button id="restore" disabled>Open as new document</button><div id="sharing" hidden><label for="recipient">Share selected revision with account</label><input id="recipient" autocomplete="off"><button id="shareRevision">Send a copy</button></div></details><p id="status" role="status"></p></section></main>
 <script>
 const field = id => document.getElementById(id);
 const ids = ['title','brief','reference','outline','draft'];
 const defaults = Object.fromEntries(ids.map(id => [id, field(id).value]));
+const readOnly = document.documentElement.dataset.role === 'viewer';
 const accountName = document.documentElement.dataset.account;
 const prefix = accountName ? 'optra360-account/'+accountName+'/' : 'optra360-projects-v2/';
 let projectId;
@@ -232,11 +233,17 @@ field('snapshot').onclick = async () => {
   finally { field('snapshot').disabled = false; }
 };
 field('restore').onclick = async () => {
-  if (field('generate').disabled) { field('status').textContent = 'Wait for generation to finish before opening a revision.'; return; }
+  if (!readOnly && field('generate').disabled) { field('status').textContent = 'Wait for generation to finish before opening a revision.'; return; }
   const destination = projectId;
   try {
     const record = await revisionRequest('/revisions/'+field('revisions').value);
-    if (destination !== projectId || field('generate').disabled) throw Error('Workspace changed. Open the revision again.');
+    if (destination !== projectId || (!readOnly && field('generate').disabled)) throw Error('Workspace changed. Open the revision again.');
+    if (readOnly) {
+      for (const id of ids) field(id).value = record[id];
+      refreshOutline();
+      field('status').textContent = 'Viewing saved revision.';
+      return;
+    }
     newDoc(Object.fromEntries(ids.map(id => [id,record[id]])));
     display();
     field('status').textContent = 'Opened a copy in the current project.';
@@ -266,4 +273,23 @@ field('referenceFile').onchange = async event => {
   } catch(error) { field('status').textContent = error.message; }
   finally { picker.value=''; picker.disabled=false; }
 };
+if (accountName && !readOnly) {
+  field('sharing').hidden = false;
+  field('shareRevision').onclick = async () => {
+    const recipient = field('recipient').value.trim(), revision = field('revisions').value;
+    if (!revision || !recipient) { field('status').textContent = 'Choose a revision and enter the destination account.'; return; }
+    field('shareRevision').disabled = true;
+    try {
+      await revisionRequest('/revisions/'+revision+'/share/'+encodeURIComponent(recipient),{method:'POST'});
+      field('status').textContent = 'Revision copy delivered to '+recipient+'.';
+    } catch(error) { field('status').textContent = error.message; }
+    finally { field('shareRevision').disabled = false; }
+  };
+}
+if (readOnly) {
+  for (const id of ids) field(id).readOnly = true;
+  for (const id of ['generate','snapshot','referenceFile','template','addProject','addDocument']) field(id).disabled = true;
+  field('restore').textContent = 'View revision';
+  field('status').textContent = 'Viewer access · open a saved revision to read or export it.';
+}
 </script></html>
