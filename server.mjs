@@ -1,3 +1,4 @@
+import {reviews} from './reviews.mjs';
 import {workspaceAccess} from './workspace-access.mjs';
 import {execFile} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
@@ -19,7 +20,8 @@ const server = http.createServer(async (req, res) => {
   let account;
   try { account = await authorize(req,res); } catch { return reply(400,{error:'Incomplete request.'}); }
   if (!account) return;
-  if (account.role === 'viewer' && req.method !== 'GET') return reply(403,{error:'Viewer accounts have read-only access.'});
+  if(req.url==='/reviews' || req.url.startsWith('/reviews/')) return reviews(req,account,join(homedir(),'.optra360'),origin,reply);
+  if (['viewer','reviewer'].includes(account.role) && req.method !== 'GET') return reply(403,{error:'Viewer accounts have read-only access.'});
   if (req.method === 'GET' && req.url === '/') {
     try {
       const page = await readFile(new URL('./index.html', import.meta.url));
