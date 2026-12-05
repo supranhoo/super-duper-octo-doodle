@@ -1,3 +1,4 @@
+import {workspaceAccess} from './workspace-access.mjs';
 import {execFile} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import http from 'node:http';
@@ -7,6 +8,7 @@ import {randomUUID} from 'node:crypto';
 import {mkdir, readFile, readdir, rename, writeFile} from 'node:fs/promises';
 
 const origin = 'http://127.0.0.1:3030';
+const authorize = workspaceAccess(process.env.OPTRA_ACCOUNTS_JSON, origin);
 let busy = false;
 const server = http.createServer(async (req, res) => {
   const reply = (status, data) => {
@@ -14,11 +16,14 @@ const server = http.createServer(async (req, res) => {
     res.end(JSON.stringify(data));
   };
   if (req.headers.host !== '127.0.0.1:3030') return reply(403,{error:'Open the loopback address in the README.'});
+  let account;
+  try { account = await authorize(req,res); } catch { return reply(400,{error:'Incomplete request.'}); }
+  if (!account) return;
   if (req.method === 'GET' && req.url === '/') {
     try {
       const page = await readFile(new URL('./index.html', import.meta.url));
       res.writeHead(200, {'Content-Type':'text/html; charset=utf-8'});
-      res.end(page);
+      res.end(account.name ? page.toString().replace('<html lang="en">','<html lang="en" data-account="'+account.name+'">').replace('</header>','<form action="/logout" method="post"><button>Sign out</button></form></header>') : page);
     } catch { reply(500,{error:'Editor unavailable.'}); }
     return;
   }
@@ -57,7 +62,7 @@ const server = http.createServer(async (req, res) => {
     } catch { return reply(422,{error:'Import failed. Use an unprotected PDF, DOCX or UTF-8 text file.'}); }
   }
   if (req.url === '/revisions' || req.url.startsWith('/revisions/')) {
-    const directory = join(homedir(), '.optra360', 'revisions');
+    const directory = join(homedir(), '.optra360', ...(account.name ? ['accounts',account.name] : []), 'revisions');
     try {
       await mkdir(directory, {recursive:true, mode:0o700});
       if (req.method === 'POST' && req.url === '/revisions') {
