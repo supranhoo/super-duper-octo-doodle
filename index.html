@@ -573,7 +573,8 @@ field('snapshot').onclick = async () => {
   field('snapshot').disabled = true;
   try {
     const record = Object.fromEntries(ids.map(id => [id,field(id).value]));
-    await revisionRequest('/revisions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...record,project:projects.get(projectId)})});
+    const {aiSlides,storyboard}=docs.get(documentId);
+    await revisionRequest('/revisions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...record,aiSlides,storyboard,project:projects.get(projectId)})});
     field('status').textContent = 'Revision saved on this computer.';
     await refreshRevisions();
   } catch(error) { field('status').textContent = error.message; }
@@ -592,7 +593,7 @@ field('restore').onclick = async () => {
       field('status').textContent = 'Viewing saved revision.';
       return;
     }
-    newDoc(Object.fromEntries(ids.map(id => [id,record[id]])));
+    newDoc({...Object.fromEntries(ids.map(id => [id,record[id]])),aiSlides:record.aiSlides,storyboard:record.storyboard});
     display();
     field('status').textContent = 'Opened a copy in the current project.';
   } catch(error) { field('status').textContent = error.message; }
