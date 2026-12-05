@@ -3,7 +3,7 @@
 <style>*{box-sizing:border-box}body{margin:0;background:#f4f5f1;color:#20392f;font:16px/1.5 system-ui}header{padding:18px 5%;background:#183c32;color:white}main{max-width:1120px;margin:32px auto;padding:0 20px;display:grid;grid-template-columns:minmax(270px,1fr) 2fr;gap:24px}section{background:white;border:1px solid #d3dcd6;border-radius:12px;padding:24px}h1,h2{margin:0 0 18px}label{display:block;font-weight:600;margin:14px 0 5px}textarea,select,input{width:100%;padding:10px;border:1px solid #8c9f96;border-radius:6px;font:inherit}button{background:#235947;color:white;padding:10px 15px;margin:12px 5px 0 0;border:0;border-radius:6px;font:inherit;cursor:pointer}button:disabled{opacity:.55}#draft{min-height:380px}@media(max-width:740px){main{grid-template-columns:1fr}}</style>
 <header><strong>Optra360 AI Studio</strong></header><main><section><h2>Projects</h2><label for="project">Current project</label><select id="project"></select><button id="addProject">New project</button><label for="document">Document</label><select id="document"></select><label for="template">New document template</label><select id="template"><option value="">Blank document</option><option value="training">PMS training module</option><option value="scorecard">KRA and KPI scorecard</option><option value="workbook">Class 3 Olympiad workbook</option></select><button id="addDocument">New document</button><h2 style="margin-top:24px">Document brief</h2><label for="title">Document title</label><input id="title" value="Training module"><label for="brief">Purpose and audience</label><textarea id="brief" rows="4"></textarea><label for="reference">Reference text</label><textarea id="reference" rows="6"></textarea><label for="outline">Outline · one heading per line</label><textarea id="outline" rows="5">Learning objectives
 Worked example
-Practice questions</textarea><label for="section">Section to generate</label><select id="section"></select><button id="generate">Generate section</button></section><section><h1>Document editor</h1><label for="draft">Editable Markdown</label><textarea id="draft"></textarea><button id="download">Download Markdown</button><p id="status" role="status"></p></section></main>
+Practice questions</textarea><label for="section">Section to generate</label><select id="section"></select><button id="generate">Generate section</button></section><section><h1>Document editor</h1><label for="draft">Editable Markdown</label><textarea id="draft"></textarea><button id="download">Download Markdown</button><details><summary>Saved revisions</summary><button id="snapshot">Save revision on this computer</button><label for="revisions">Revision history</label><select id="revisions"></select><button id="restore" disabled>Open as new document</button></details><p id="status" role="status"></p></section></main>
 <script>
 const field = id => document.getElementById(id);
 const ids = ['title','brief','reference','outline','draft'];
@@ -124,4 +124,38 @@ field('download').onclick=()=>{
   const url=URL.createObjectURL(new Blob(['# '+field('title').value+'\n\n'+field('draft').value],{type:'text/markdown;charset=utf-8'}));
   const link=document.createElement('a');link.href=url;link.download=(field('title').value.trim()||'Document')+'.md';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
+async function revisionRequest(path, options) {
+  const response = await fetch(path, {cache:'no-store',...options});
+  const data = await response.json();
+  if (!response.ok) throw Error(data.error || 'Revision request failed.');
+  return data;
+}
+async function refreshRevisions() {
+  const rows = await revisionRequest('/revisions');
+  field('revisions').replaceChildren(...rows.map(row => new Option(
+    row.project + ' / ' + (row.title || 'Untitled') + ' · ' + new Date(row.saved).toLocaleString(),row.id)));
+  field('restore').disabled = rows.length === 0;
+}
+field('snapshot').onclick = async () => {
+  field('snapshot').disabled = true;
+  try {
+    const record = Object.fromEntries(ids.map(id => [id,field(id).value]));
+    await revisionRequest('/revisions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...record,project:projects.get(projectId)})});
+    field('status').textContent = 'Revision saved on this computer.';
+    await refreshRevisions();
+  } catch(error) { field('status').textContent = error.message; }
+  finally { field('snapshot').disabled = false; }
+};
+field('restore').onclick = async () => {
+  if (field('generate').disabled) { field('status').textContent = 'Wait for generation to finish before opening a revision.'; return; }
+  const destination = projectId;
+  try {
+    const record = await revisionRequest('/revisions/'+field('revisions').value);
+    if (destination !== projectId || field('generate').disabled) throw Error('Workspace changed. Open the revision again.');
+    newDoc(Object.fromEntries(ids.map(id => [id,record[id]])));
+    display();
+    field('status').textContent = 'Opened a copy in the current project.';
+  } catch(error) { field('status').textContent = error.message; }
+};
+refreshRevisions().catch(error => { field('status').textContent = error.message; });
 </script></html>
