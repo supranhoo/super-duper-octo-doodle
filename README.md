@@ -23,3 +23,9 @@ Keep this pilot bound to loopback. Shared deployment requires authentication, bu
 ## Export a draft
 
 Choose an export format below the editor. Word exports editable headings, paragraphs and tables. HTML and print use the same document structure. Choose landscape for wide scorecards. For PDF, choose Print / Save as PDF and select the PDF destination in the browser print dialog. Markdown preserves the full source. Plain text uses tabs between table cells.
+
+## Account workspaces
+
+For account mode, set OPTRA_ACCOUNTS_JSON to a JSON object mapping lowercase usernames to distinct passwords of at least 16 characters in the server environment before startup. Keep the actual value outside Git. Restart after changing accounts. An absent variable enables the original local pilot. Invalid configuration stops startup.
+
+Each signed-in account gets its own server revision directory. Existing single-user revisions stay in the original workspace. Sessions expire after eight hours or on restart. Drafts autosave in browser storage under the account name. Use separate OS or browser profiles on shared computers because users of a browser profile can inspect its local storage. Save a server revision before changing devices. The server continues to bind to loopback. Account mode currently supports private workspaces; project sharing and role delegation are pending.
