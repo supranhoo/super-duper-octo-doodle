@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Optra360 AI Studio</title>
 <style>*{box-sizing:border-box}body{margin:0;background:#f4f5f1;color:#20392f;font:16px/1.5 system-ui}header{padding:18px 5%;background:#183c32;color:white}main{max-width:1120px;margin:32px auto;padding:0 20px;display:grid;grid-template-columns:minmax(270px,1fr) 2fr;gap:24px}section{background:white;border:1px solid #d3dcd6;border-radius:12px;padding:24px}h1,h2{margin:0 0 18px}label{display:block;font-weight:600;margin:14px 0 5px}textarea,select,input{width:100%;padding:10px;border:1px solid #8c9f96;border-radius:6px;font:inherit}button{background:#235947;color:white;padding:10px 15px;margin:12px 5px 0 0;border:0;border-radius:6px;font:inherit;cursor:pointer}button:disabled{opacity:.55}#draft{min-height:380px}@media(max-width:740px){main{grid-template-columns:1fr}}</style>
-<header><strong>Optra360 AI Studio</strong></header><main><section><details id="claudeSettings" hidden><summary>Claude settings</summary><label for="claudeModel">Claude model ID</label><input id="claudeModel"><label for="claudeKey">New API key</label><input id="claudeKey" type="password" autocomplete="off" placeholder="Leave blank to keep current key"><button id="loadModels">Load available models</button><select id="modelChoices" aria-label="Available Claude models" hidden></select><button id="saveClaude">Test and save</button><p id="claudeMessage" role="status"></p></details><h2>Projects</h2><label for="project">Current project</label><select id="project"></select><button id="addProject">New project</button><label for="document">Document</label><select id="document"></select><label for="template">New document template</label><select id="template"><option value="">Blank document</option><option value="training">PMS training module</option><option value="scorecard">KRA and KPI scorecard</option><option value="workbook">Class 3 Olympiad workbook</option></select><button id="addDocument">New document</button><h2 style="margin-top:24px">Document brief</h2><label for="title">Document title</label><input id="title" value="Training module"><label for="brief">Purpose and audience</label><textarea id="brief" rows="4"></textarea><label for="referenceFile">Import a reference</label><input type="file" id="referenceFile" accept=".pdf,.docx,.txt"><small>PDF, DOCX or UTF-8 text · up to 8 MB</small><label for="reference">Reference text</label><textarea id="reference" rows="6"></textarea><label for="outline">Outline · one heading per line</label><textarea id="outline" rows="5">Learning objectives
+<header><strong>Optra360 AI Studio</strong></header><main><section><details id="claudeSettings" hidden><summary>Claude settings</summary><label for="claudeModel">Claude model ID</label><input id="claudeModel"><label for="claudeKey">New API key</label><input id="claudeKey" type="password" autocomplete="off" placeholder="Leave blank to keep current key"><button id="loadModels">Load available models</button><select id="modelChoices" aria-label="Available Claude models" hidden></select><button id="saveClaude">Test and save</button><p id="claudeMessage" role="status"></p></details><h2>Projects</h2><label for="project">Current project</label><select id="project"></select><button id="addProject">New project</button><label for="document">Document</label><select id="document"></select><label for="template">New document template</label><select id="template"><option value="presentation">Landscape presentation · worked example</option><option value="">Blank document</option><option value="training">PMS training module</option><option value="scorecard">KRA and KPI scorecard</option><option value="workbook">Class 3 Olympiad workbook</option></select><button id="addDocument">New document</button><h2 style="margin-top:24px">Document brief</h2><label for="title">Document title</label><input id="title" value="Training module"><label for="brief">Purpose and audience</label><textarea id="brief" rows="4"></textarea><label for="referenceFile">Import a reference</label><input type="file" id="referenceFile" accept=".pdf,.docx,.txt"><small>PDF, DOCX or UTF-8 text · up to 8 MB</small><label for="reference">Reference text</label><textarea id="reference" rows="6"></textarea><label for="outline">Outline · one heading per line</label><textarea id="outline" rows="5">Learning objectives
 Worked example
-Practice questions</textarea><label for="section">Section to generate</label><select id="section"></select><button id="generate">Generate section</button></section><section><h1>Document editor</h1><label for="draft">Editable Markdown</label><textarea id="draft"></textarea><label for="format">Export format</label><select id="format"><option value="docx">Word document (.docx)</option><option value="print">Print / Save as PDF</option><option value="html">HTML</option><option value="md" selected>Markdown</option><option value="txt">Plain text</option></select><label for="orientation">Page orientation</label><select id="orientation"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select><button id="download">Export document</button><details><summary>Generation usage</summary><p id="usageSummary"></p><table id="usageTable" hidden><thead><tr><th>Generated</th><th>Section</th><th>Input tokens</th><th>Output tokens</th></tr></thead><tbody id="usageRows"></tbody></table></details><details><summary>Saved revisions</summary><button id="snapshot">Save revision on this computer</button><label for="revisions">Revision history</label><select id="revisions"></select><button id="finalize" hidden>Mark selected revision final</button><button id="restore" disabled>Open as new document</button><div id="sharing" hidden><label for="recipient">Share selected revision with account</label><input id="recipient" autocomplete="off"><button id="shareRevision">Send a copy</button></div></details><details id="reviewPanel" hidden><summary>Review centre</summary><div id="submitReview" hidden><label for="reviewer">Reviewer username</label><input id="reviewer"><button id="submitForReview">Submit selected saved revision</button></div><button id="refreshReviews">Refresh reviews</button><label for="reviewList">Submitted revisions</label><select id="reviewList"></select><pre style="white-space:pre-wrap;overflow-wrap:anywhere" id="reviewPreview"></pre><div id="reviewDecision" hidden><label for="reviewNote">Reviewer comments</label><textarea id="reviewNote"></textarea><button id="approve">Approve revision</button><button id="requestChanges">Request changes</button></div></details><p id="status" role="status"></p></section></main>
+Practice questions</textarea><label for="section">Section to generate</label><select id="section"></select><button id="generate">Generate section</button></section><section><h1>Document editor</h1><label for="draft">Editable Markdown</label><textarea id="draft"></textarea><label for="format">Export format</label><select id="format"><option value="pptx" selected>Landscape PowerPoint (.pptx)</option><option value="webm">Landscape slide video (.webm)</option><option value="docx">Word document (.docx)</option><option value="print">Print / Save as PDF</option><option value="html">HTML</option><option value="md">Markdown</option><option value="txt">Plain text</option></select><label for="orientation">Page orientation</label><select id="orientation"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select><button id="download">Export document</button><details><summary>Generation usage</summary><p id="usageSummary"></p><table id="usageTable" hidden><thead><tr><th>Generated</th><th>Section</th><th>Input tokens</th><th>Output tokens</th></tr></thead><tbody id="usageRows"></tbody></table></details><details><summary>Saved revisions</summary><button id="snapshot">Save revision on this computer</button><label for="revisions">Revision history</label><select id="revisions"></select><button id="finalize" hidden>Mark selected revision final</button><button id="restore" disabled>Open as new document</button><div id="sharing" hidden><label for="recipient">Share selected revision with account</label><input id="recipient" autocomplete="off"><button id="shareRevision">Send a copy</button></div></details><details id="reviewPanel" hidden><summary>Review centre</summary><div id="submitReview" hidden><label for="reviewer">Reviewer username</label><input id="reviewer"><button id="submitForReview">Submit selected saved revision</button></div><button id="refreshReviews">Refresh reviews</button><label for="reviewList">Submitted revisions</label><select id="reviewList"></select><pre style="white-space:pre-wrap;overflow-wrap:anywhere" id="reviewPreview"></pre><div id="reviewDecision" hidden><label for="reviewNote">Reviewer comments</label><textarea id="reviewNote"></textarea><button id="approve">Approve revision</button><button id="requestChanges">Request changes</button></div></details><p id="status" role="status"></p></section></main>
 <script>
 const field = id => document.getElementById(id);
 const ids = ['title','brief','reference','outline','draft'];
@@ -96,6 +96,7 @@ field('addProject').onclick = () => {
   if (name) { newProject(name); display(); }
 };
 const templates = {
+  presentation: {"title":"How to score a monthly KPI","brief":"Create a 16:9 teaching presentation for BFCL line managers. Use one takeaway per slide, a short headline and at most three specific points. Preserve the supplied target and rating bands. Use the worked example as illustrative. End with an action the audience can perform.","outline":"Start with the measure\nRead the rating bands\nCheck the evidence\nClose the monthly review","draft":"## Start with the measure\nA monthly rating starts with a defined measure and a named source.\nRecord the KPI, reporting period, unit and whether higher or lower is better.\n\n## Read the rating bands\nExample • Calibration completed on time\n48 of 50 instruments were calibrated by their due date.\n48 ÷ 50 × 100 = 96% on-time completion.\n\n## Turn the result into a rating\nIllustrative bands: 95% to below 98% earns 4; 98% or higher earns 5.\nThe measured 96% falls in the first band, so the example rating is 4.\nUse the approved scorecard bands for the actual employee.\n\n## Check the evidence\nMatch each instrument ID to its due date and signed calibration record.\nIdentify the two overdue instruments and agree on a closure date.\n\n## Close the monthly review\nRecord the actual, rating and evidence link together.\nAgree who will follow up on the overdue items and when."},
   "training": {
     "title": "PMS training module",
     "brief": "Create a practical PMS training module for employees and reviewers. Use the supplied policy for weights, thresholds and approval responsibilities. Explain one worked example and flag missing policy details.",
@@ -218,7 +219,94 @@ function wordDocument(items,orientation) {
   '_rels/.rels':'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
   'word/document.xml':'<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+body+'<w:sectPr><w:pgSz w:w="'+width+'" w:h="'+height+'" w:orient="'+orientation+'"/><w:pgMar w:top="1020" w:right="1020" w:bottom="1020" w:left="1020" w:header="500" w:footer="500" w:gutter="0"/></w:sectPr></w:body></w:document>'});
 }
-field('download').onclick=()=>{
+function presentationSlides(title,draft){
+  const slides=[{title,lines:[],cover:true}];
+  let heading=title, lines=[];
+  function flush(){if(lines.length){slides.push({title:heading,lines});lines=[];}}
+  for(const raw of draft.split(/\r?\n/)){
+    const line=raw.trim();
+    if(!line)continue;
+    if(/^#{1,6}\s/.test(line)){flush();heading=line.replace(/^#+\s+/,'');continue;}
+    if(/^\|?[\s|:-]+\|?$/.test(line))continue;
+    const words=line.replace(/^[-*]\s+/,'').replace(/\*\*/g,'').split(/\s+/);
+    let chunk='';
+    for(const word of words){
+      if(chunk.length+word.length>90 && chunk){lines.push(chunk);chunk='';if(lines.length===5)flush();}
+      chunk+=(chunk?' ':'')+word;
+    }
+    if(chunk)lines.push(chunk);
+    if(lines.length>=5)flush();
+  }
+  flush();return slides;
+}
+function pptxDocument(slides){
+  const ns='http://schemas.openxmlformats.org/', rel=ns+'officeDocument/2006/relationships/';
+  const pres='xmlns:p="'+ns+'presentationml/2006/main" xmlns:a="'+ns+'drawingml/2006/main" xmlns:r="'+rel.slice(0,-1)+'"';
+  const files={};
+  const relationships=rows=>'<Relationships xmlns="'+ns+'package/2006/relationships">'+rows.map(([id,type,target])=>'<Relationship Id="rId'+id+'" Type="'+rel+type+'" Target="'+target+'"/>').join('')+'</Relationships>';
+  const group='<p:nvGrpSpPr><p:cNvPr id="1" name="Group"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>';
+  const types=[];
+  function part(path,type,xml){files[path]=xml;types.push('<Override PartName="/'+path+'" ContentType="application/vnd.openxmlformats-officedocument.presentationml.'+type+'+xml"/>');}
+  function box(id,text,x,y,w,h,size,color,bold){
+    const unit=n=>Math.round(n*9525);
+    return '<p:sp><p:nvSpPr><p:cNvPr id="'+id+'" name="Text '+id+'"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="'+unit(x)+'" y="'+unit(y)+'"/><a:ext cx="'+unit(w)+'" cy="'+unit(h)+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="square"><a:normAutofit/></a:bodyPr><a:lstStyle/><a:p><a:r><a:rPr lang="en-US" sz="'+size+'" b="'+(bold?1:0)+'"><a:solidFill><a:srgbClr val="'+color+'"/></a:solidFill><a:latin typeface="Aptos"/></a:rPr><a:t>'+escapeMarkup(text)+'</a:t></a:r></a:p></p:txBody></p:sp>';
+  }
+  const map='<p:clrMap accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" bg1="lt1" bg2="lt2" tx1="dk1" tx2="dk2" hlink="hlink" folHlink="folHlink"/>';
+  part('ppt/slideMasters/slideMaster1.xml','slideMaster','<p:sldMaster '+pres+'><p:cSld><p:spTree>'+group+'</p:spTree></p:cSld>'+map+'<p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst></p:sldMaster>');
+  part('ppt/slideLayouts/slideLayout1.xml','slideLayout','<p:sldLayout '+pres+' type="blank" preserve="1"><p:cSld name="Blank"><p:spTree>'+group+'</p:spTree></p:cSld></p:sldLayout>');
+  files['ppt/slideMasters/_rels/slideMaster1.xml.rels']=relationships([[1,'slideLayout','../slideLayouts/slideLayout1.xml']]);
+  files['ppt/slideLayouts/_rels/slideLayout1.xml.rels']=relationships([[1,'slideMaster','../slideMasters/slideMaster1.xml']]);
+  files['_rels/.rels']=relationships([[1,'officeDocument','ppt/presentation.xml']]);
+  const refs=[[1,'slideMaster','slideMasters/slideMaster1.xml']];
+  slides.forEach((slide,i)=>{
+    const n=i+1,cover=slide.cover,fg=cover?'FFFFFF':'173D38';
+    let shapes=box(2,slide.title,72,cover?231:50,1136,cover?240:145,cover?5000:3400,fg,true);
+    slide.lines.forEach((line,k)=>{shapes+=box(3+k,line,88,206+k*89,1105,79,2200,'233F3A',false);});
+    shapes+=box(20,n+' / '+slides.length,1110,657,135,44,1400,cover?'B9DFCE':'52746B',false);
+    part('ppt/slides/slide'+n+'.xml','slide','<p:sld '+pres+'><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="'+(cover?'173D38':'F6F7F1')+'"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree>'+group+shapes+'</p:spTree></p:cSld></p:sld>');
+    refs.push([n+1,'slide','slides/slide'+n+'.xml']);
+    files['ppt/slides/_rels/slide'+n+'.xml.rels']=relationships([[1,'slideLayout','../slideLayouts/slideLayout1.xml']]);
+  });
+  part('ppt/presentation.xml','presentation.main','<p:presentation '+pres+'><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst><p:sldIdLst>'+slides.map((_,i)=>'<p:sldId id="'+(256+i)+'" r:id="rId'+(i+2)+'"/>').join('')+'</p:sldIdLst><p:sldSz cx="12192000" cy="6858000"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>');
+  files['ppt/_rels/presentation.xml.rels']=relationships(refs);
+  files['[Content_Types].xml']='<Types xmlns="'+ns+'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'+types.join('')+'</Types>';
+  return new Blob([zip(files)],{type:'application/vnd.openxmlformats-officedocument.presentationml.presentation'});
+}
+async function slideVideo(slides){
+  const canvas=document.createElement('canvas');canvas.width=1280;canvas.height=720;
+  if(!canvas.captureStream || !window.MediaRecorder || !MediaRecorder.isTypeSupported('video/webm'))throw Error('Video export requires a browser with WebM recording support.');
+  const ctx=canvas.getContext('2d'), stream=canvas.captureStream(15), chunks=[];
+  function draw(slide,i){
+    ctx.fillStyle=slide.cover?'#173D38':'#F6F7F1';ctx.fillRect(0,0,1280,720);
+    function wrap(text,x,y,width,maxHeight,size,color,bold){
+      let rows;
+      do{
+        ctx.font=(bold?'bold ':'')+size+'px Arial';rows=[''];
+        for(const word of text.split(/\s+/)){
+          const last=rows.length-1, next=(rows[last]+' '+word).trim();
+          if(rows[last] && ctx.measureText(next).width>width)rows.push(word);else rows[last]=next;
+        }
+        if(rows.length*size*1.2<=maxHeight || size<=16)break;size-=2;
+      }while(true);
+      ctx.fillStyle=color;rows.forEach((row,j)=>ctx.fillText(row,x,y+(j+1)*size*1.2,width));
+    }
+    wrap(slide.title,72,slide.cover?231:50,1136,145,slide.cover?68:48,slide.cover?'white':'#173D38',true);
+    slide.lines.forEach((line,k)=>wrap(line,88,206+k*89,1105,79,32,'#233F3A',false));
+    wrap((i+1)+' / '+slides.length,1130,653,112,44,18,slide.cover?'white':'#52746B',false);
+  }
+  try{
+    const rec=new MediaRecorder(stream,{mimeType:'video/webm'});
+    const done=new Promise((resolve,reject)=>{rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};rec.onstop=()=>resolve(new Blob(chunks,{type:'video/webm'}));rec.onerror=()=>reject(Error('Video recording failed.'));});
+    draw(slides[0],0);rec.start();
+    const render=async()=>{for(let i=0;i<slides.length;i++){
+      if(rec.state==='inactive')break;
+      field('status').textContent='Recording slide '+(i+1)+' of '+slides.length+' · keep this tab visible.';
+      draw(slides[i],i);await new Promise(resolve=>setTimeout(resolve,6000));
+    }if(rec.state==='recording')rec.stop();};
+    await Promise.race([render(),done]);return await done;
+  }finally{stream.getTracks().forEach(track=>track.stop());}
+}
+field('download').onclick=async()=>{
   const title=field('title').value.trim() || 'Document', draft=field('draft').value;
   const format=field('format').value, orientation=field('orientation').value;
   const items=blocks(title,draft);
@@ -229,7 +317,16 @@ field('download').onclick=()=>{
     preview.focus();preview.print();return;
   }
   let blob;
-  if(format==='docx') blob=wordDocument(items,orientation);
+  if(format==='pptx'||format==='webm'){
+    if(!draft.trim()){field('status').textContent='Add slide content or create a document from the landscape presentation template.';return;}
+    const slides=presentationSlides(title,draft);
+    field('download').disabled=true;
+    try{
+      blob=format==='pptx'?pptxDocument(slides):await slideVideo(slides);
+      field('status').textContent=slides.length+' slides exported.';
+    }catch(error){field('status').textContent=error.message;return;}
+    finally{field('download').disabled=false;}
+  }else if(format==='docx') blob=wordDocument(items,orientation);
   else if(format==='html') blob=new Blob([htmlDocument(items,title,orientation)],{type:'text/html;charset=utf-8'});
   else {
     const text=format==='md'?'# '+title+'\n\n'+draft:items.map(item=>item.kind==='table'?item.rows.map(row=>row.join('\t')).join('\n'):item.text).join('\n\n');
