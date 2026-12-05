@@ -3,12 +3,12 @@
 <style>*{box-sizing:border-box}body{margin:0;background:#f4f5f1;color:#20392f;font:16px/1.5 system-ui}header{padding:18px 5%;background:#183c32;color:white}main{max-width:1120px;margin:32px auto;padding:0 20px;display:grid;grid-template-columns:minmax(270px,1fr) 2fr;gap:24px}section{background:white;border:1px solid #d3dcd6;border-radius:12px;padding:24px}h1,h2{margin:0 0 18px}label{display:block;font-weight:600;margin:14px 0 5px}textarea,select,input{width:100%;padding:10px;border:1px solid #8c9f96;border-radius:6px;font:inherit}button{background:#235947;color:white;padding:10px 15px;margin:12px 5px 0 0;border:0;border-radius:6px;font:inherit;cursor:pointer}button:disabled{opacity:.55}#draft{min-height:380px}@media(max-width:740px){main{grid-template-columns:1fr}}</style>
 <header><strong>Optra360 AI Studio</strong></header><main><section><h2>Projects</h2><label for="project">Current project</label><select id="project"></select><button id="addProject">New project</button><label for="document">Document</label><select id="document"></select><label for="template">New document template</label><select id="template"><option value="">Blank document</option><option value="training">PMS training module</option><option value="scorecard">KRA and KPI scorecard</option><option value="workbook">Class 3 Olympiad workbook</option></select><button id="addDocument">New document</button><h2 style="margin-top:24px">Document brief</h2><label for="title">Document title</label><input id="title" value="Training module"><label for="brief">Purpose and audience</label><textarea id="brief" rows="4"></textarea><label for="referenceFile">Import a reference</label><input type="file" id="referenceFile" accept=".pdf,.docx,.txt"><small>PDF, DOCX or UTF-8 text · up to 8 MB</small><label for="reference">Reference text</label><textarea id="reference" rows="6"></textarea><label for="outline">Outline · one heading per line</label><textarea id="outline" rows="5">Learning objectives
 Worked example
-Practice questions</textarea><label for="section">Section to generate</label><select id="section"></select><button id="generate">Generate section</button></section><section><h1>Document editor</h1><label for="draft">Editable Markdown</label><textarea id="draft"></textarea><label for="format">Export format</label><select id="format"><option value="docx">Word document (.docx)</option><option value="print">Print / Save as PDF</option><option value="html">HTML</option><option value="md" selected>Markdown</option><option value="txt">Plain text</option></select><label for="orientation">Page orientation</label><select id="orientation"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select><button id="download">Export document</button><details><summary>Saved revisions</summary><button id="snapshot">Save revision on this computer</button><label for="revisions">Revision history</label><select id="revisions"></select><button id="restore" disabled>Open as new document</button><div id="sharing" hidden><label for="recipient">Share selected revision with account</label><input id="recipient" autocomplete="off"><button id="shareRevision">Send a copy</button></div></details><p id="status" role="status"></p></section></main>
+Practice questions</textarea><label for="section">Section to generate</label><select id="section"></select><button id="generate">Generate section</button></section><section><h1>Document editor</h1><label for="draft">Editable Markdown</label><textarea id="draft"></textarea><label for="format">Export format</label><select id="format"><option value="docx">Word document (.docx)</option><option value="print">Print / Save as PDF</option><option value="html">HTML</option><option value="md" selected>Markdown</option><option value="txt">Plain text</option></select><label for="orientation">Page orientation</label><select id="orientation"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select><button id="download">Export document</button><details><summary>Saved revisions</summary><button id="snapshot">Save revision on this computer</button><label for="revisions">Revision history</label><select id="revisions"></select><button id="restore" disabled>Open as new document</button><div id="sharing" hidden><label for="recipient">Share selected revision with account</label><input id="recipient" autocomplete="off"><button id="shareRevision">Send a copy</button></div></details><details id="reviewPanel" hidden><summary>Review centre</summary><div id="submitReview" hidden><label for="reviewer">Reviewer username</label><input id="reviewer"><button id="submitForReview">Submit selected saved revision</button></div><button id="refreshReviews">Refresh reviews</button><label for="reviewList">Submitted revisions</label><select id="reviewList"></select><pre style="white-space:pre-wrap;overflow-wrap:anywhere" id="reviewPreview"></pre><div id="reviewDecision" hidden><label for="reviewNote">Reviewer comments</label><textarea id="reviewNote"></textarea><button id="approve">Approve revision</button><button id="requestChanges">Request changes</button></div></details><p id="status" role="status"></p></section></main>
 <script>
 const field = id => document.getElementById(id);
 const ids = ['title','brief','reference','outline','draft'];
 const defaults = Object.fromEntries(ids.map(id => [id, field(id).value]));
-const readOnly = document.documentElement.dataset.role === 'viewer';
+const readOnly = ['viewer','reviewer'].includes(document.documentElement.dataset.role);
 const accountName = document.documentElement.dataset.account;
 const prefix = accountName ? 'optra360-account/'+accountName+'/' : 'optra360-projects-v2/';
 let projectId;
@@ -291,5 +291,51 @@ if (readOnly) {
   for (const id of ['generate','snapshot','referenceFile','template','addProject','addDocument']) field(id).disabled = true;
   field('restore').textContent = 'View revision';
   field('status').textContent = 'Viewer access · open a saved revision to read or export it.';
+}
+const role=document.documentElement.dataset.role;
+if (['creator','reviewer'].includes(role)) {
+  field('reviewPanel').hidden=false;
+  field('submitReview').hidden=role!=='creator';
+  let displayed=null;
+  async function previewReview(){
+    displayed=null;
+    field('reviewDecision').hidden=true;
+    field('reviewPreview').textContent='';
+    field('reviewNote').value='';
+    const id=field('reviewList').value;
+    if(!id)return;
+    const row=await revisionRequest('/reviews/'+id);
+    if(field('reviewList').value!==id)return;
+    displayed=row;
+    field('reviewPreview').textContent=[row.title,'Submitted by '+row.owner+' to '+row.reviewer,
+      row.decision ? row.decision.status+' · '+row.decision.note : 'Pending review',row.snapshot.draft].join('\n\n');
+    field('reviewDecision').hidden=role!=='reviewer'||Boolean(row.decision);
+  }
+  async function refreshReviews(){
+    const rows=await revisionRequest('/reviews'), previous=field('reviewList').value;
+    field('reviewList').replaceChildren(...rows.map(row=>new Option((row.decision?.status||'Pending')+' · '+row.title,row.id)));
+    if(rows.some(row=>row.id===previous))field('reviewList').value=previous;
+    await previewReview();
+  }
+  const handle=fn=>async event=>{
+    try{await fn(event);}catch(error){field('status').textContent=error.message;}
+  };
+  field('reviewList').onchange=handle(previewReview);
+  field('refreshReviews').onclick=handle(refreshReviews);
+  field('reviewPanel').ontoggle=handle(async()=>{if(field('reviewPanel').open)await refreshReviews();});
+  field('submitForReview').onclick=handle(async event=>{
+    const button=event.currentTarget;button.disabled=true;
+    try{
+      await revisionRequest('/reviews',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision:field('revisions').value,reviewer:field('reviewer').value.trim()})});
+      await refreshReviews();field('status').textContent='Saved revision submitted for review.';
+    }finally{button.disabled=false;}
+  });
+  for(const [button,status] of [['approve','Approved'],['requestChanges','Changes requested']]){
+    field(button).onclick=handle(async()=>{
+      if(!displayed || displayed.id!==field('reviewList').value)return;
+      await revisionRequest('/reviews/'+displayed.id,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({status,note:field('reviewNote').value})});
+      await refreshReviews();
+    });
+  }
 }
 </script></html>
