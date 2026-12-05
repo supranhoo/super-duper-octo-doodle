@@ -3,7 +3,7 @@
 <style>*{box-sizing:border-box}body{margin:0;background:#f4f5f1;color:#20392f;font:16px/1.5 system-ui}header{padding:18px 5%;background:#183c32;color:white}main{max-width:1120px;margin:32px auto;padding:0 20px;display:grid;grid-template-columns:minmax(270px,1fr) 2fr;gap:24px}section{background:white;border:1px solid #d3dcd6;border-radius:12px;padding:24px}h1,h2{margin:0 0 18px}label{display:block;font-weight:600;margin:14px 0 5px}textarea,select,input{width:100%;padding:10px;border:1px solid #8c9f96;border-radius:6px;font:inherit}button{background:#235947;color:white;padding:10px 15px;margin:12px 5px 0 0;border:0;border-radius:6px;font:inherit;cursor:pointer}button:disabled{opacity:.55}#draft{min-height:380px}@media(max-width:740px){main{grid-template-columns:1fr}}</style>
 <header><strong>Optra360 AI Studio</strong></header><main><section><details id="claudeSettings" hidden><summary>Claude settings</summary><label for="claudeModel">Claude model ID</label><input id="claudeModel"><label for="claudeKey">New API key</label><input id="claudeKey" type="password" autocomplete="off" placeholder="Leave blank to keep current key"><button id="loadModels">Load available models</button><select id="modelChoices" aria-label="Available Claude models" hidden></select><button id="saveClaude">Test and save</button><p id="claudeMessage" role="status"></p></details><h2>Projects</h2><label for="project">Current project</label><select id="project"></select><button id="addProject">New project</button><label for="document">Document</label><select id="document"></select><label for="template">New document template</label><select id="template"><option value="presentation">Landscape presentation · worked example</option><option value="">Blank document</option><option value="training">PMS training module</option><option value="scorecard">KRA and KPI scorecard</option><option value="workbook">Class 3 Olympiad workbook</option></select><button id="addDocument">New document</button><h2 style="margin-top:24px">Document brief</h2><label for="title">Document title</label><input id="title" value="Training module"><label for="brief">Purpose and audience</label><textarea id="brief" rows="4"></textarea><label for="referenceFile">Import a reference</label><input type="file" id="referenceFile" accept=".pdf,.docx,.txt"><small>PDF, DOCX or UTF-8 text · up to 8 MB</small><label for="reference">Reference text</label><textarea id="reference" rows="6"></textarea><label for="outline">Outline · one heading per line</label><textarea id="outline" rows="5">Learning objectives
 Worked example
-Practice questions</textarea><label for="section">Section to generate</label><select id="section"></select><button id="generate">Generate section</button></section><section><h1>Document editor</h1><label for="draft">Editable Markdown</label><textarea id="draft"></textarea><details open id="aiMedia"><summary>AI presentations and video</summary><button id="aiDeck">Create slides with Claude</button><button id="aiFilm">Create video from slides with Claude</button><p id="mediaStatus" role="status"></p></details><label for="format">Export format</label><select id="format"><option value="pptx" selected>Landscape PowerPoint (.pptx)</option><option value="webm">Landscape slide video (.webm)</option><option value="docx">Word document (.docx)</option><option value="print">Print / Save as PDF</option><option value="html">HTML</option><option value="md">Markdown</option><option value="txt">Plain text</option></select><label for="orientation">Page orientation</label><select id="orientation"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select><button id="download">Export document</button><details><summary>Generation usage</summary><p id="usageSummary"></p><table id="usageTable" hidden><thead><tr><th>Generated</th><th>Section</th><th>Input tokens</th><th>Output tokens</th></tr></thead><tbody id="usageRows"></tbody></table></details><details><summary>Saved revisions</summary><button id="snapshot">Save revision on this computer</button><label for="revisions">Revision history</label><select id="revisions"></select><button id="finalize" hidden>Mark selected revision final</button><button id="restore" disabled>Open as new document</button><div id="sharing" hidden><label for="recipient">Share selected revision with account</label><input id="recipient" autocomplete="off"><button id="shareRevision">Send a copy</button></div></details><details id="reviewPanel" hidden><summary>Review centre</summary><div id="submitReview" hidden><label for="reviewer">Reviewer username</label><input id="reviewer"><button id="submitForReview">Submit selected saved revision</button></div><button id="refreshReviews">Refresh reviews</button><label for="reviewList">Submitted revisions</label><select id="reviewList"></select><pre style="white-space:pre-wrap;overflow-wrap:anywhere" id="reviewPreview"></pre><div id="reviewDecision" hidden><label for="reviewNote">Reviewer comments</label><textarea id="reviewNote"></textarea><button id="approve">Approve revision</button><button id="requestChanges">Request changes</button></div></details><p id="status" role="status"></p></section></main>
+Practice questions</textarea><label for="section">Section to generate</label><select id="section"></select><button id="generate">Generate section</button></section><section><h1>Document editor</h1><label for="draft">Editable Markdown</label><textarea id="draft"></textarea><details open id="aiMedia"><summary>AI presentations and video</summary><button id="aiDeck">Create slides with Claude</button><button id="aiFilm">Create video from slides with Claude</button><details id="mediaEditor"><summary>Edit saved slides and video</summary><label for="savedSlide">Slide</label><select id="savedSlide"></select><label for="slideHeadline">Headline</label><input id="slideHeadline" maxlength="200"><div id="slideItems"></div><div id="sceneFields"><label for="sceneCaption">Video caption</label><textarea id="sceneCaption" maxlength="220"></textarea><label for="sceneDuration">Scene duration (seconds)</label><input id="sceneDuration" type="number" min="4" max="15"></div><button id="applySlide">Save slide edits</button><button id="savedPpt">Download saved PowerPoint</button><button id="savedVideo">Record saved storyboard</button><p id="slideFeedback" role="status"></p></details><p id="mediaStatus" role="status"></p></details><label for="format">Export format</label><select id="format"><option value="pptx" selected>Landscape PowerPoint (.pptx)</option><option value="webm">Landscape slide video (.webm)</option><option value="docx">Word document (.docx)</option><option value="print">Print / Save as PDF</option><option value="html">HTML</option><option value="md">Markdown</option><option value="txt">Plain text</option></select><label for="orientation">Page orientation</label><select id="orientation"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select><button id="download">Export document</button><details><summary>Generation usage</summary><p id="usageSummary"></p><table id="usageTable" hidden><thead><tr><th>Generated</th><th>Section</th><th>Input tokens</th><th>Output tokens</th></tr></thead><tbody id="usageRows"></tbody></table></details><details><summary>Saved revisions</summary><button id="snapshot">Save revision on this computer</button><label for="revisions">Revision history</label><select id="revisions"></select><button id="finalize" hidden>Mark selected revision final</button><button id="restore" disabled>Open as new document</button><div id="sharing" hidden><label for="recipient">Share selected revision with account</label><input id="recipient" autocomplete="off"><button id="shareRevision">Send a copy</button></div></details><details id="reviewPanel" hidden><summary>Review centre</summary><div id="submitReview" hidden><label for="reviewer">Reviewer username</label><input id="reviewer"><button id="submitForReview">Submit selected saved revision</button></div><button id="refreshReviews">Refresh reviews</button><label for="reviewList">Submitted revisions</label><select id="reviewList"></select><pre style="white-space:pre-wrap;overflow-wrap:anywhere" id="reviewPreview"></pre><div id="reviewDecision" hidden><label for="reviewNote">Reviewer comments</label><textarea id="reviewNote"></textarea><button id="approve">Approve revision</button><button id="requestChanges">Request changes</button></div></details><p id="status" role="status"></p></section></main>
 <script>
 const field = id => document.getElementById(id);
 const ids = ['title','brief','reference','outline','draft'];
@@ -95,6 +95,7 @@ function display() {
   for (const id of ids) field(id).value = docs.get(documentId)[id] ?? defaults[id];
   refreshOutline();
   showUsage(docs.get(documentId).usage);
+  refreshMediaEditor();
 }
 try {
   for (const key of Object.keys(localStorage).filter(key => key.startsWith(prefix))) {
@@ -451,11 +452,12 @@ async function createMedia(video){
     if(!video){
       if(!validText(plan.title,200)||!Array.isArray(plan.slides)||plan.slides.length<1||plan.slides.length>12||!plan.slides.every(s=>validText(s.title,160)&&['insight','comparison','process'].includes(s.layout)&&Array.isArray(s.items)&&s.items.length>=2&&s.items.length<=3&&s.items.every(p=>validText(p.label,90)&&validText(p.detail,220))))throw Error('The slide plan could not be rendered. See Generation usage before retrying.');
       const deck=[{title:plan.title,cover:true,lines:[]},...plan.slides.map(s=>({title:s.title,layout:s.layout,items:s.items,lines:s.items.map(p=>p.label+' — '+p.detail)}))];
-      const blob=pptxDocument(deck);doc.aiSlides=deck;persist('doc/'+id,doc);mediaDownload(blob,plan.title,'pptx');
+      const blob=pptxDocument(deck);doc.aiSlides=deck;delete doc.storyboard;persist('doc/'+id,doc);mediaDownload(blob,plan.title,'pptx');refreshMediaEditor();
       status.textContent=deck.length+' editable slides downloaded. Video will use this saved deck.';
     }else{
       if(!Array.isArray(plan.scenes)||plan.scenes.length!==slides.length||!plan.scenes.every((s,i)=>s.index===i&&validText(s.caption,220)&&Number.isInteger(s.seconds)&&s.seconds>=4&&s.seconds<=15))throw Error('The storyboard did not match the slide sequence. See Generation usage before retrying.');
       const scenes=slides.map((s,i)=>({...s,caption:plan.scenes[i].caption,seconds:plan.scenes[i].seconds}));
+      doc.aiSlides=slides;doc.storyboard=plan.scenes.map(({caption,seconds})=>({caption,seconds}));persist('doc/'+id,doc);refreshMediaEditor();
       status.textContent='Recording the captioned video. Keep this tab visible.';
       mediaDownload(await slideVideo(scenes),slides[0].title,'webm');status.textContent='Captioned video downloaded.';
     }
@@ -463,6 +465,52 @@ async function createMedia(video){
   }catch(error){status.textContent=error.message;}
   finally{controls.forEach((key,i)=>field(key).disabled=states[i]);}
 }
+function refreshMediaEditor(selected=0){
+  const doc=docs.get(documentId), deck=doc?.aiSlides||[];
+  field('mediaEditor').hidden=readOnly || !deck.length;
+  field('sceneFields').hidden=!doc?.storyboard;
+  field('savedVideo').disabled=!doc?.storyboard;
+  const picker=field('savedSlide');
+  picker.replaceChildren(...deck.map((s,i)=>new Option((i+1)+'. '+s.title,i)));
+  if(!deck.length)return;
+  picker.selectedIndex=Math.min(selected,deck.length-1);
+  const i=picker.selectedIndex, slide=deck[i];
+  field('slideHeadline').value=slide.title;
+  const rows=field('slideItems');rows.replaceChildren();
+  function input(label,value,max){
+    const node=document.createElement('label'), editor=document.createElement('textarea');
+    node.textContent=label;editor.value=value;editor.maxLength=max;node.append(editor);rows.append(node);
+  }
+  if(slide.items)slide.items.forEach((item,k)=>{input('Point '+(k+1),item.label,90);input('Detail',item.detail,220);});
+  else (slide.lines||[]).forEach((line,k)=>input('Line '+(k+1),line,400));
+  const scene=doc.storyboard?.[i];field('sceneCaption').value=scene?.caption||'';field('sceneDuration').value=scene?.seconds||6;
+  field('slideFeedback').textContent='';
+}
+field('savedSlide').onchange=()=>refreshMediaEditor(field('savedSlide').selectedIndex);
+field('applySlide').onclick=()=>{
+  const doc=docs.get(documentId),i=field('savedSlide').selectedIndex,slide=doc.aiSlides[i],title=field('slideHeadline').value.trim();
+  const values=[...field('slideItems').querySelectorAll('textarea')].map(el=>el.value.trim());
+  const caption=field('sceneCaption').value.trim(),seconds=Number(field('sceneDuration').value);
+  if(!title||values.some(v=>!v)||(doc.storyboard&&(!caption||!Number.isInteger(seconds)||seconds<4||seconds>15))){
+    field('slideFeedback').textContent='Complete the slide fields and use a scene duration from 4 to 15 seconds.';return;
+  }
+  slide.title=title;
+  if(slide.items){slide.items=slide.items.map((_,k)=>({label:values[2*k],detail:values[2*k+1]}));slide.lines=slide.items.map(p=>p.label+' — '+p.detail);}
+  else slide.lines=values;
+  if(doc.storyboard)doc.storyboard[i]={caption,seconds};
+  persist('doc/'+documentId,doc);refreshMediaEditor(i);field('slideFeedback').textContent='Slide edits applied.';
+};
+field('savedPpt').onclick=()=>{
+  const deck=docs.get(documentId).aiSlides;mediaDownload(pptxDocument(deck),deck[0].title,'pptx');
+};
+field('savedVideo').onclick=async()=>{
+  const doc=docs.get(documentId),btn=field('savedVideo');btn.disabled=true;
+  const frames=doc.aiSlides.map((s,i)=>({...s,...doc.storyboard[i]}));
+  try{mediaDownload(await slideVideo(frames),frames[0].title,'webm');}
+  catch(error){field('status').textContent=error.message;}
+  finally{btn.disabled=!docs.get(documentId).storyboard;}
+};
+
 field('aiMedia').hidden=readOnly;
 field('aiDeck').onclick=()=>createMedia(false);
 field('aiFilm').onclick=()=>createMedia(true);
