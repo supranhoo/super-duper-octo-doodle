@@ -4,11 +4,17 @@ const loginPage = `<!doctype html><html lang="en"><meta charset="utf-8"><meta na
 const digest = value => createHash('sha256').update(value).digest();
 
 export function workspaceAccess(config, origin) {
-  if (config === undefined) return async () => ({name:null});
-  const entries = Object.entries(JSON.parse(config));
-  if (!entries.length || entries.some(([name,password]) => !/^[a-z0-9_-]{1,48}$/.test(name) || typeof password !== 'string' || password.length < 16))
-    throw Error('Configure at least one lowercase account name and a password of 16 or more characters.');
-  const accounts = new Map(entries.map(([name,password]) => [name,digest(password)]));
+  if (config === undefined) return async () => ({name:null,role:'creator'});
+  const parsed = JSON.parse(config);
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || !Object.keys(parsed).length)
+    throw Error('Configure at least one named account.');
+  const accounts = new Map();
+  for (const [name, settings] of Object.entries(parsed)) {
+    const {password, role} = typeof settings === 'string' ? {password:settings,role:'creator'} : settings || {};
+    if (!/^[a-z0-9_-]{1,48}$/.test(name) || typeof password !== 'string' || password.length < 16 || !['creator','viewer'].includes(role))
+      throw Error('Each account needs a valid username, password and supported role.');
+    accounts.set(name,{digest:digest(password),role});
+  }
   const sessions = new Map(), attempts = new Map();
   const cookie = (token,seconds) => 'studio_session='+token+'; HttpOnly; SameSite=Strict; Path=/; Max-Age='+seconds;
   return async (req,res) => {
@@ -36,15 +42,15 @@ export function workspaceAccess(config, origin) {
       }
       const form=new URLSearchParams(Buffer.concat(chunks).toString());
       const name=form.get('name'), expected=accounts.get(name);
-      if (!timingSafeEqual(digest(form.get('password') || ''),expected || Buffer.alloc(32)) || !expected)
+      if (!timingSafeEqual(digest(form.get('password') || ''),expected?.digest || Buffer.alloc(32)) || !expected)
         return stop(401,loginPage.replace('<form','<p>Username or password was incorrect.</p><form'),{'Content-Type':'text/html; charset=utf-8'});
       attempts.delete(ip); sessions.delete(token);
       const next=randomBytes(32).toString('hex');
-      sessions.set(next,{name,until:now+8*3600000});
+      sessions.set(next,{name,role:expected.role,until:now+8*3600000});
       return stop(303,'',{Location:'/','Set-Cookie':cookie(next,8*3600)});
     }
     const session=sessions.get(token);
-    if (session) return session;
+    if (session) return {...session,canShareWith:name => accounts.has(name) && name !== session.name};
     if(req.url==='/' && req.method==='GET') return stop(200,loginPage,{'Content-Type':'text/html; charset=utf-8'});
     return stop(401,JSON.stringify({error:'Session expired. Sign in again.'}),{'Content-Type':'application/json'});
   };
