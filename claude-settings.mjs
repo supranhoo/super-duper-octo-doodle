@@ -38,11 +38,29 @@ export function claudeSettings(dir,env=process.env){
         const chunks=[];let bytes=0;
         for await(const chunk of req){bytes+=chunk.length;if(bytes>8192)return reply(413,{error:'Settings too large.'});chunks.push(chunk);}
         let form;try{form=JSON.parse(Buffer.concat(chunks));}catch{return reply(400,{error:'Invalid settings.'});}
-        if(typeof form?.model!=='string'||!/^[-a-zA-Z0-9._]{1,160}$/.test(form.model)||typeof form.key!=='string'||/[^\x21-\x7e]/.test(form.key))return reply(400,{error:'Enter a valid model ID and key.'});
+        const listing=form?.action==='list';
+        if(!form||(!listing && (typeof form.model!=='string'||!/^[-a-zA-Z0-9._]{1,160}$/.test(form.model)))||typeof form.key!=='string'||/[^\x21-\x7e]/.test(form.key))return reply(400,{error:'Enter a valid model ID and key.'});
         const record=await read();
         const key=form.key||(await credentials(record)).key;
         if(!key)return reply(400,{error:'Enter a Claude API key.'});
+        if(listing){
+          const models=[];
+          const url=new URL('https://api.anthropic.com/v1/models');
+          url.searchParams.set('limit','100');
+          const seen=new Set();
+          do{
+            const response=await fetch(url,{headers:{'anthropic-version':'2023-06-01','x-api-key':key},signal:AbortSignal.timeout(15000),redirect:'error'});
+            if(!response.ok)return reply(422,{error:'Model list unavailable (HTTP '+response.status+'). Check your Anthropic API key and account access.'});
+            const page=await response.json();
+            for(const model of page.data)if(typeof model.id==='string')models.push({id:model.id,name:model.display_name||model.id});
+            if(!page.has_more)break;
+            if(!page.last_id||seen.has(page.last_id))throw Error('Invalid pagination');
+            seen.add(page.last_id);url.searchParams.set('after_id',page.last_id);
+          }while(true);
+          return reply(200,{models});
+        }
         const result=await fetch('https://api.anthropic.com/v1/models/'+encodeURIComponent(form.model),{headers:{'anthropic-version':'2023-06-01','x-api-key':key},signal:AbortSignal.timeout(15000),redirect:'error'});
+        if(result.status===404)return reply(422,{error:"This model ID was not found for this key. Click Load available models and choose a returned model."});
         if(!result.ok)return reply(422,{error:'Claude could not verify this key and model (HTTP '+result.status+'). Existing settings were kept.'});
         const protectedKey=form.key?await protect(key):record.protectedKey;
         await mkdir(dir,{recursive:true,mode:0o700});
