@@ -10,6 +10,7 @@ import {mkdir, readFile, readdir, rename, writeFile} from 'node:fs/promises';
 
 const origin = 'http://127.0.0.1:3030';
 const authorize = workspaceAccess(process.env.OPTRA_ACCOUNTS_JSON, origin);
+const singleOwner = process.env.OPTRA_ACCOUNTS_JSON === undefined || Object.keys(JSON.parse(process.env.OPTRA_ACCOUNTS_JSON)).length === 1;
 let busy = false;
 const server = http.createServer(async (req, res) => {
   const reply = (status, data) => {
@@ -26,7 +27,7 @@ const server = http.createServer(async (req, res) => {
     try {
       const page = await readFile(new URL('./index.html', import.meta.url));
       res.writeHead(200, {'Content-Type':'text/html; charset=utf-8'});
-      res.end(account.name ? page.toString().replace('<html lang="en">','<html lang="en" data-account="'+account.name+'" data-role="'+account.role+'">').replace('</header>','<form action="/logout" method="post"><button>Sign out</button></form></header>') : page);
+      res.end(account.name ? page.toString().replace('<html lang="en">','<html lang="en" data-account="'+account.name+'" data-role="'+account.role+'" data-single-owner="'+singleOwner+'">').replace('</header>','<form action="/logout" method="post"><button>Sign out</button></form></header>') : page);
     } catch { reply(500,{error:'Editor unavailable.'}); }
     return;
   }
@@ -88,6 +89,14 @@ const server = http.createServer(async (req, res) => {
         await rename(file+'.tmp',file+'.json');
         return reply(201,{id});
       }
+      const finalize = /^\/revisions\/([a-f0-9-]{36})\/final$/.exec(req.url);
+      if (req.method === 'POST' && finalize) {
+        if (!singleOwner || account.role !== 'creator' || req.headers.origin !== origin) return reply(403,{error:'Owner access required.'});
+        await readFile(join(directory,finalize[1]+'.json'));
+        try { await writeFile(join(directory,finalize[1]+'.final'),'',{flag:'wx',mode:0o600}); }
+        catch(error){ if(error.code!=='EEXIST') throw error; }
+        return reply(200,{id:finalize[1],final:true});
+      }
       const share = /^\/revisions\/([a-f0-9-]{36})\/share\/([a-z0-9_-]{1,48})$/.exec(req.url);
       if (req.method === 'POST' && share) {
         if (req.headers.origin !== origin || !account.canShareWith?.(share[2])) return reply(403,{error:'Choose another configured account.'});
@@ -102,10 +111,11 @@ const server = http.createServer(async (req, res) => {
       }
       if (req.method === 'GET' && req.url === '/revisions') {
         const rows = [];
-        for (const file of await readdir(directory)) {
+        const files = new Set(await readdir(directory));
+        for (const file of files) {
           if (!file.endsWith('.json')) continue;
           const {id,title,project,saved} = JSON.parse(await readFile(join(directory,file),'utf8'));
-          rows.push({id,title,project,saved});
+          rows.push({id,title,project,saved,final:files.has(id+'.final')});
         }
         return reply(200,rows.sort((a,b)=>b.saved.localeCompare(a.saved)));
       }
