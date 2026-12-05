@@ -260,10 +260,79 @@ function pptxDocument(slides){
   const refs=[[1,'slideMaster','slideMasters/slideMaster1.xml']];
   slides.forEach((slide,i)=>{
     const n=i+1,cover=slide.cover,fg=cover?'FFFFFF':'173D38';
-    let shapes=box(2,slide.title,72,cover?231:50,1136,cover?240:145,cover?5000:3400,fg,true);
-    slide.lines.forEach((line,k)=>{shapes+=box(3+k,line,88,206+k*89,1105,79,2200,'233F3A',false);});
-    shapes+=box(20,n+' / '+slides.length,1110,657,135,44,1400,cover?'B9DFCE':'52746B',false);
-    part('ppt/slides/slide'+n+'.xml','slide','<p:sld '+pres+'><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="'+(cover?'173D38':'F6F7F1')+'"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree>'+group+shapes+'</p:spTree></p:cSld></p:sld>');
+    let id=2, shapes='';
+    function shape(name,kind,x,y,w,h,color){
+      const unit=v=>Math.round(v*9525);
+      shapes+='<p:sp><p:nvSpPr><p:cNvPr id="'+id+++'" name="'+escapeMarkup(name)+'"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="'+unit(x)+'" y="'+unit(y)+'"/><a:ext cx="'+unit(w)+'" cy="'+unit(h)+'"/></a:xfrm><a:prstGeom prst="'+kind+'"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val="'+color+'"/></a:solidFill><a:ln><a:noFill/></a:ln></p:spPr></p:sp>';
+    }
+    function label(text,x,y,w,h,size,color='173D38',bold=false){shapes+=box(id++,text,x,y,w,h,size,color,bold);}
+    const copy=slide.lines.join(' ');
+    const count=copy.match(/\b(\d+)\s+(?:of|out of)\s+(\d+)\b/i);
+    const bands=copy.match(/(\d+(?:\.\d+)?)%\s+to below\s+(\d+(?:\.\d+)?)%\s+earns\s+(\d+).*?(\d+(?:\.\d+)?)%\s+or higher earns\s+(\d+)/i);
+    const actual=copy.match(/measured\s+(\d+(?:\.\d+)?)%/i);
+    if(cover){
+      // A compact strip of chapter titles doubles as a visual agenda.
+      shape('Agenda panel','rect',820,0,460,720,'215048');
+      label(slide.title,64,185,720,290,4900,'FFFFFF',true);
+      const chapters=[...new Set(slides.slice(1).map(s=>s.title))].slice(0,5);
+      chapters.forEach((name,k)=>{
+        shape('Chapter marker','ellipse',860,108+k*100,18,18,k===0?'F2BA68':'8EB7A8');
+        if(k+1<chapters.length)shape('Chapter connector','rect',868,129+k*100,2,74,'6E9A8F');
+        label(name,897,89+k*100,330,82,2100,'FFFFFF');
+      });
+    }else{
+      label(slide.title,60,34,1160,110,3300,'173D38',true);
+      shape('Header rule','rect',72,150,1136,3,'BBD1C6');
+      if(count && +count[2]>0 && +count[1]<=+count[2]){
+        const done=Number(count[1]),total=Number(count[2]),percent=100*done/total;
+        label(Number(percent.toFixed(1))+'%',60,205,480,165,7800,'155D51',true);
+        label(done+' of '+total,68,371,420,85,3200);
+        if(total<=100){
+          const cols=Math.min(total,10),rows=Math.ceil(total/cols),gap=10,side=Math.min(52,(620-gap*(cols-1))/cols,(310-gap*(rows-1))/rows);
+          for(let j=0;j<total;j++) shape('Unit '+(j+1),'roundRect',565+(j%cols)*(side+gap),210+Math.floor(j/cols)*(side+gap),side,side,j<done?'21826D':'E3A34B');
+        }else{
+          shape('Total','rect',560,270,600,60,'E3A34B');
+          if(done)shape('Measured share','rect',560,270,600*done/total,60,'21826D');
+        }
+        label(copy,68,537,1125,112,1900);
+      }else if(bands && actual && +bands[1]<+bands[2] && +bands[2]===+bands[4] && +bands[2]<100 && +actual[1]>=+bands[1] && +actual[1]<=100){
+        const start=+bands[1],cut=+bands[2],value=+actual[1];
+        const x=v=>110+1040*(v-start)/(100-start);
+        label(value+'% measured',Math.min(945,Math.max(65,x(value)-120)),194,300,76,2900,'155D51',true);
+        shape('Actual marker','triangle',x(value)-10,274,20,19,'173D38');
+        shape('Lower displayed band','rect',110,305,x(cut)-110,82,'A8D6BF');
+        shape('Upper displayed band','rect',x(cut),305,1150-x(cut),82,'297664');
+        label('Rating '+bands[3],116,317,x(cut)-120,56,2200);
+        label('Rating '+bands[5],x(cut)+6,317,1144-x(cut),56,2200,'FFFFFF');
+        for(const v of [start,cut,100]) label(v+'%',x(v)-38,399,100,51,1900);
+        label(copy,68,504,1135,134,1850);
+      }else if(/two overdue instruments/i.test(copy) && /calibration record/i.test(copy)){
+        const stages=[['Match','Instrument ID','Due date + signed record'],['Flag','2 overdue','Confirm the exceptions'],['Resolve','Closure date','Agree the follow-up date']];
+        stages.forEach(([verb,metric,detail],k)=>{
+          const x=72+390*k,y=219;
+          shape('Evidence stage','roundRect',x,y,342,262,k===1?'F7E4C3':'E3EFE7');
+          label(verb,x+16,y+18,310,56,2000);
+          label(metric,x+16,y+83,310,84,3350,'173D38',true);
+          label(detail,x+16,y+180,310,68,1850);
+          if(k<2)shape('Process arrow','rightArrow',x+348,y+104,36,32,'679586');
+        });
+        label(copy,68,526,1130,112,1800);
+      }else{
+        // Each source point is a separate editable step or evidence card.
+        const points=slide.lines;
+        const width=1100/Math.min(3,Math.max(1,points.length));
+        points.forEach((line,k)=>{
+          const col=k%3,row=Math.floor(k/3),x=72+col*(width+12),y=181+row*213;
+          const h=points.length>3?196:345;
+          shape('Step panel','roundRect',x,y,width,h,k%2?'E2EEE6':'FFFFFF');
+          shape('Step number','ellipse',x+22,y+19,52,52,'216F60');
+          label(String(k+1),x+27,y+22,47,45,2100,'FFFFFF',true);
+          label(line,x+16,y+81,width-32,h-86,points.length>3?1750:2350);
+          if(col<2 && k+1<points.length)shape('Reading direction','chevron',x+width-8,y+36,22,24,'D69948');
+        });
+      }
+    }
+    label(n+' / '+slides.length,1110,659,135,41,1300,cover?'B9DFCE':'52746B');    part('ppt/slides/slide'+n+'.xml','slide','<p:sld '+pres+'><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="'+(cover?'173D38':'F6F7F1')+'"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree>'+group+shapes+'</p:spTree></p:cSld></p:sld>');
     refs.push([n+1,'slide','slides/slide'+n+'.xml']);
     files['ppt/slides/_rels/slide'+n+'.xml.rels']=relationships([[1,'slideLayout','../slideLayouts/slideLayout1.xml']]);
   });
