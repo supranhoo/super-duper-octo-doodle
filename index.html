@@ -355,6 +355,7 @@ if (!singleOwner && ['creator','reviewer'].includes(role)) {
 if(singleOwner && !readOnly){
   const panel=field('claudeSettings'), message=field('claudeMessage');
   panel.hidden=false;
+  field('saveClaude').disabled=true;
   let loaded=false;
   panel.ontoggle=async()=>{
     if(!panel.open||loaded)return;
@@ -363,7 +364,8 @@ if(singleOwner && !readOnly){
       if(!field('claudeModel').value)field('claudeModel').value=current.model;
       message.textContent=current.configured?'A key is configured.':'Enter a key to enable generation.';
       loaded=true;
-    }catch(error){message.textContent=error.message;}
+      field('saveClaude').disabled=false;
+    }catch(error){message.textContent=error.message==='Unknown route.' ? 'The running server is older than this editor. Restart Optra360 with npm.cmd start, then refresh this page.' : error.message;}
   };
   field('saveClaude').onclick=async()=>{
     const button=field('saveClaude');button.disabled=true;
