@@ -19,3 +19,7 @@ Select a PDF, DOCX or UTF-8 TXT file in the document brief. Extracted text is ap
 4. Rich editing, Word/PDF/HTML/TXT exports, acceptance tests and recovery drills.
 
 Keep this pilot bound to loopback. Shared deployment requires authentication, budgets and private project storage.
+
+## Export a draft
+
+Choose an export format below the editor. Word exports editable headings, paragraphs and tables. HTML and print use the same document structure. Choose landscape for wide scorecards. For PDF, choose Print / Save as PDF and select the PDF destination in the browser print dialog. Markdown preserves the full source. Plain text uses tabs between table cells.
