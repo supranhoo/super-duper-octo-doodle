@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Optra360 AI Studio</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#f4f5f1;color:#20392f;font:16px/1.5 system-ui}header{padding:18px 5%;background:#183c32;color:white}main{max-width:1120px;margin:32px auto;padding:0 20px;display:grid;grid-template-columns:minmax(270px,1fr) 2fr;gap:24px}section{background:white;border:1px solid #d3dcd6;border-radius:12px;padding:24px}h1,h2{margin:0 0 18px}label{display:block;font-weight:600;margin:14px 0 5px}textarea,select,input{width:100%;padding:10px;border:1px solid #8c9f96;border-radius:6px;font:inherit}button{background:#235947;color:white;padding:10px 15px;margin:12px 5px 0 0;border:0;border-radius:6px;font:inherit;cursor:pointer}button:disabled{opacity:.55}#draft{min-height:380px}@media(max-width:740px){main{grid-template-columns:1fr}}</style>
+<header><strong>Optra360 AI Studio</strong></header><main><section><h2>Document brief</h2><label for="title">Document title</label><input id="title" value="Training module"><label for="brief">Purpose and audience</label><textarea id="brief" rows="4"></textarea><label for="reference">Reference text</label><textarea id="reference" rows="6"></textarea><label for="outline">Outline · one heading per line</label><textarea id="outline" rows="5">Learning objectives
+Worked example
+Practice questions</textarea><label for="section">Section to generate</label><select id="section"></select><button id="generate">Generate section</button></section><section><h1>Document editor</h1><label for="draft">Editable Markdown</label><textarea id="draft"></textarea><button id="download">Download Markdown</button><p id="status" role="status"></p></section></main>
+<script>
+const field = id => document.getElementById(id);
+const ids = ['title','brief','reference','outline','draft'];
+const storageKey = 'optra360-draft-v1';
+function save() {
+  try { localStorage.setItem(storageKey,JSON.stringify(Object.fromEntries(ids.map(id=>[id,field(id).value])))); }
+  catch { field('status').textContent='Browser storage unavailable. Download your draft.'; }
+}
+try {
+  const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
+  for (const id of ids) if (typeof saved[id] === 'string') field(id).value = saved[id];
+} catch { field('status').textContent='Previous draft could not be loaded.'; }
+function refreshOutline() {
+  const select = field('section');
+  const previous = select.value;
+  select.replaceChildren(...field('outline').value.split('\n').map(s=>s.trim()).filter(Boolean).map(s=>new Option(s,s)));
+  if ([...select.options].some(o=>o.value===previous)) select.value=previous;
+}
+refreshOutline();
+field('outline').addEventListener('input',refreshOutline);
+ids.forEach(id=>field(id).addEventListener('input',save));
+field('generate').onclick = async () => {
+  const payload = Object.fromEntries(['brief','reference','outline','section'].map(id=>[id,field(id).value]));
+  if (!payload.brief.trim() || !payload.section) {field('status').textContent='Enter a brief and select a section.';return;}
+  field('generate').disabled=true;
+  field('status').textContent='Generating '+payload.section+'…';
+  try {
+    const response = await fetch('/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const result = await response.json();
+    if (!response.ok) throw Error(result.error);
+    field('draft').value += (field('draft').value?'\n\n':'')+'## '+payload.section+'\n\n'+result.text;
+    field('status').textContent='Section appended. Input tokens '+result.usage.input_tokens+' · Output tokens '+result.usage.output_tokens+(result.truncated?' · Output limit reached.':'');
+    save();
+  } catch(e) {field('status').textContent=e.message;}
+  finally {field('generate').disabled=false;}
+};
+field('download').onclick=()=>{
+  const url=URL.createObjectURL(new Blob(['# '+field('title').value+'\n\n'+field('draft').value],{type:'text/markdown;charset=utf-8'}));
+  const link=document.createElement('a');link.href=url;link.download=(field('title').value.trim()||'Document')+'.md';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+</script></html>
