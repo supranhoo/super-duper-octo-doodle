@@ -1,5 +1,8 @@
 import http from 'node:http';
-import {readFile} from 'node:fs/promises';
+import {homedir} from 'node:os';
+import {join} from 'node:path';
+import {randomUUID} from 'node:crypto';
+import {mkdir, readFile, readdir, rename, writeFile} from 'node:fs/promises';
 
 const origin = 'http://127.0.0.1:3030';
 let busy = false;
@@ -16,6 +19,46 @@ const server = http.createServer(async (req, res) => {
       res.end(page);
     } catch { reply(500,{error:'Editor unavailable.'}); }
     return;
+  }
+  if (req.url === '/revisions' || req.url.startsWith('/revisions/')) {
+    const directory = join(homedir(), '.optra360', 'revisions');
+    try {
+      await mkdir(directory, {recursive:true, mode:0o700});
+      if (req.method === 'POST' && req.url === '/revisions') {
+        if (req.headers.origin !== origin) return reply(403,{error:'Invalid origin.'});
+        const chunks = [];
+        let size = 0;
+        for await (const chunk of req) {
+          size += chunk.length;
+          if (size > 2_000_000) return reply(413,{error:'Revision exceeds 2 MB.'});
+          chunks.push(chunk);
+        }
+        let input;
+        try { input = JSON.parse(Buffer.concat(chunks)); } catch { return reply(400,{error:'Invalid revision.'}); }
+        const keys = ['project','title','brief','reference','outline','draft'];
+        if (!input || !keys.every(key => typeof input[key] === 'string')) return reply(400,{error:'Missing document fields.'});
+        const id = randomUUID();
+        const record = {id, saved:new Date().toISOString(), ...Object.fromEntries(keys.map(key => [key,input[key]]))};
+        const file = join(directory,id);
+        await writeFile(file+'.tmp',JSON.stringify(record),{flag:'wx',mode:0o600});
+        await rename(file+'.tmp',file+'.json');
+        return reply(201,{id});
+      }
+      if (req.method === 'GET' && req.url === '/revisions') {
+        const rows = [];
+        for (const file of await readdir(directory)) {
+          if (!file.endsWith('.json')) continue;
+          const {id,title,project,saved} = JSON.parse(await readFile(join(directory,file),'utf8'));
+          rows.push({id,title,project,saved});
+        }
+        return reply(200,rows.sort((a,b)=>b.saved.localeCompare(a.saved)));
+      }
+      const match = /^\/revisions\/([a-f0-9-]{36})$/.exec(req.url);
+      if (req.method === 'GET' && match) return reply(200,JSON.parse(await readFile(join(directory,match[1]+'.json'),'utf8')));
+      return reply(404,{error:'Revision unavailable.'});
+    } catch (error) {
+      return reply(error.code === 'ENOENT' ? 404 : 500,{error:'Could not access the revision.'});
+    }
   }
   if (req.method !== 'POST' || req.url !== '/generate') return reply(404,{error:'Unknown route.'});
   if (req.headers.origin !== origin) return reply(403,{error:'Invalid origin.'});
