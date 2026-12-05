@@ -1,21 +1,80 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Optra360 AI Studio</title>
 <style>*{box-sizing:border-box}body{margin:0;background:#f4f5f1;color:#20392f;font:16px/1.5 system-ui}header{padding:18px 5%;background:#183c32;color:white}main{max-width:1120px;margin:32px auto;padding:0 20px;display:grid;grid-template-columns:minmax(270px,1fr) 2fr;gap:24px}section{background:white;border:1px solid #d3dcd6;border-radius:12px;padding:24px}h1,h2{margin:0 0 18px}label{display:block;font-weight:600;margin:14px 0 5px}textarea,select,input{width:100%;padding:10px;border:1px solid #8c9f96;border-radius:6px;font:inherit}button{background:#235947;color:white;padding:10px 15px;margin:12px 5px 0 0;border:0;border-radius:6px;font:inherit;cursor:pointer}button:disabled{opacity:.55}#draft{min-height:380px}@media(max-width:740px){main{grid-template-columns:1fr}}</style>
-<header><strong>Optra360 AI Studio</strong></header><main><section><h2>Document brief</h2><label for="title">Document title</label><input id="title" value="Training module"><label for="brief">Purpose and audience</label><textarea id="brief" rows="4"></textarea><label for="reference">Reference text</label><textarea id="reference" rows="6"></textarea><label for="outline">Outline · one heading per line</label><textarea id="outline" rows="5">Learning objectives
+<header><strong>Optra360 AI Studio</strong></header><main><section><h2>Projects</h2><label for="project">Current project</label><select id="project"></select><button id="addProject">New project</button><label for="document">Document</label><select id="document"></select><button id="addDocument">New document</button><h2 style="margin-top:24px">Document brief</h2><label for="title">Document title</label><input id="title" value="Training module"><label for="brief">Purpose and audience</label><textarea id="brief" rows="4"></textarea><label for="reference">Reference text</label><textarea id="reference" rows="6"></textarea><label for="outline">Outline · one heading per line</label><textarea id="outline" rows="5">Learning objectives
 Worked example
 Practice questions</textarea><label for="section">Section to generate</label><select id="section"></select><button id="generate">Generate section</button></section><section><h1>Document editor</h1><label for="draft">Editable Markdown</label><textarea id="draft"></textarea><button id="download">Download Markdown</button><p id="status" role="status"></p></section></main>
 <script>
 const field = id => document.getElementById(id);
 const ids = ['title','brief','reference','outline','draft'];
-const storageKey = 'optra360-draft-v1';
+const defaults = Object.fromEntries(ids.map(id => [id, field(id).value]));
+const prefix = 'optra360-projects-v2/';
+let projectId;
+let documentId;
+const projects = new Map();
+const docs = new Map();
+function persist(key, value) {
+  try { localStorage.setItem(prefix + key, JSON.stringify(value)); }
+  catch { field('status').textContent = 'Browser storage unavailable. Download your draft.'; }
+}
 function save() {
-  try { localStorage.setItem(storageKey,JSON.stringify(Object.fromEntries(ids.map(id=>[id,field(id).value])))); }
-  catch { field('status').textContent='Browser storage unavailable. Download your draft.'; }
+  const doc = docs.get(documentId);
+  for (const id of ids) doc[id] = field(id).value;
+  persist('doc/' + documentId, doc);
+  field('document').selectedOptions[0].textContent = doc.title || 'Untitled document';
+}
+function newDoc(values = defaults) {
+  documentId = crypto.randomUUID();
+  const doc = {...defaults, ...values, projectId};
+  docs.set(documentId, doc);
+  persist('doc/' + documentId, doc);
+}
+function newProject(name) {
+  projectId = crypto.randomUUID();
+  projects.set(projectId, name);
+  persist('project/' + projectId, name);
+  newDoc();
+}
+function display() {
+  field('project').replaceChildren(...Array.from(projects, ([id,name]) => new Option(name,id)));
+  field('project').value = projectId;
+  const available = [...docs].filter(([,doc]) => doc.projectId === projectId);
+  if (!available.length) { newDoc(); return display(); }
+  if (!available.some(([id]) => id === documentId)) documentId = available[0][0];
+  field('document').replaceChildren(...available.map(([id,doc]) => new Option(doc.title || 'Untitled document',id)));
+  field('document').value = documentId;
+  for (const id of ids) field(id).value = docs.get(documentId)[id] ?? defaults[id];
+  refreshOutline();
 }
 try {
-  const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
-  for (const id of ids) if (typeof saved[id] === 'string') field(id).value = saved[id];
-} catch { field('status').textContent='Previous draft could not be loaded.'; }
+  for (const key of Object.keys(localStorage).filter(key => key.startsWith(prefix))) {
+    const [kind,id] = key.slice(prefix.length).split('/');
+    const value = JSON.parse(localStorage.getItem(key));
+    if (kind === 'project') projects.set(id,value);
+    if (kind === 'doc') docs.set(id,value);
+  }
+} catch { field('status').textContent = 'Some saved items could not be opened.'; }
+if (!projects.size) {
+  newProject('My projects');
+  try {
+    const legacy = JSON.parse(localStorage.getItem('optra360-draft-v1'));
+    if (legacy) {
+      Object.assign(docs.get(documentId), Object.fromEntries(ids.filter(id => typeof legacy[id] === 'string').map(id => [id,legacy[id]])));
+      persist('doc/' + documentId, docs.get(documentId));
+    }
+  } catch {}
+} else { projectId = projects.keys().next().value; }
+display();
+field('project').onchange = event => { projectId = event.target.value; display(); };
+field('document').onchange = event => { documentId = event.target.value; display(); };
+field('addProject').onclick = () => {
+  const name = prompt('Project name')?.trim();
+  if (name) { newProject(name); display(); }
+};
+field('addDocument').onclick = () => {
+  const title = prompt('Document title')?.trim();
+  if (title) { newDoc({...defaults,title}); display(); }
+};
 function refreshOutline() {
   const select = field('section');
   const previous = select.value;
@@ -28,7 +87,8 @@ ids.forEach(id=>field(id).addEventListener('input',save));
 field('generate').onclick = async () => {
   const payload = Object.fromEntries(['brief','reference','outline','section'].map(id=>[id,field(id).value]));
   if (!payload.brief.trim() || !payload.section) {field('status').textContent='Enter a brief and select a section.';return;}
-  field('generate').disabled=true;
+  const controls = ['generate','project','document','addProject','addDocument'];
+  controls.forEach(id => field(id).disabled = true);
   field('status').textContent='Generating '+payload.section+'…';
   try {
     const response = await fetch('/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
@@ -38,7 +98,7 @@ field('generate').onclick = async () => {
     field('status').textContent='Section appended. Input tokens '+result.usage.input_tokens+' · Output tokens '+result.usage.output_tokens+(result.truncated?' · Output limit reached.':'');
     save();
   } catch(e) {field('status').textContent=e.message;}
-  finally {field('generate').disabled=false;}
+  finally {controls.forEach(id => field(id).disabled = false);}
 };
 field('download').onclick=()=>{
   const url=URL.createObjectURL(new Blob(['# '+field('title').value+'\n\n'+field('draft').value],{type:'text/markdown;charset=utf-8'}));
