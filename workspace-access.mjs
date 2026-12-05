@@ -11,7 +11,7 @@ export function workspaceAccess(config, origin) {
   const accounts = new Map();
   for (const [name, settings] of Object.entries(parsed)) {
     const {password, role} = typeof settings === 'string' ? {password:settings,role:'creator'} : settings || {};
-    if (!/^[a-z0-9_-]{1,48}$/.test(name) || typeof password !== 'string' || password.length < 16 || !['creator','viewer'].includes(role))
+    if (!/^[a-z0-9_-]{1,48}$/.test(name) || typeof password !== 'string' || password.length < 16 || !['creator','viewer','reviewer'].includes(role))
       throw Error('Each account needs a valid username, password and supported role.');
     accounts.set(name,{digest:digest(password),role});
   }
@@ -50,7 +50,7 @@ export function workspaceAccess(config, origin) {
       return stop(303,'',{Location:'/','Set-Cookie':cookie(next,8*3600)});
     }
     const session=sessions.get(token);
-    if (session) return {...session,canShareWith:name => accounts.has(name) && name !== session.name};
+    if (session) return {...session,isReviewer:name => accounts.get(name)?.role === "reviewer",canShareWith:name => accounts.has(name) && name !== session.name};
     if(req.url==='/' && req.method==='GET') return stop(200,loginPage,{'Content-Type':'text/html; charset=utf-8'});
     return stop(401,JSON.stringify({error:'Session expired. Sign in again.'}),{'Content-Type':'application/json'});
   };
