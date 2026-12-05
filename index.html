@@ -364,32 +364,47 @@ if(singleOwner && !readOnly){
       if(!field('claudeModel').value)field('claudeModel').value=current.model;
       message.textContent=current.configured?'A key is configured.':'Enter a key to enable generation.';
       loaded=true;
+      field('loadModels').disabled=false;
       field('saveClaude').disabled=false;
     }catch(error){message.textContent=error.message==='Unknown route.' ? 'The running server is older than this editor. Restart Optra360 with npm.cmd start, then refresh this page.' : error.message;}
   };
   const choices=field('modelChoices');
   choices.onchange=()=>{field('claudeModel').value=choices.value;};
-  field('loadModels').onclick=async()=>{
-    const button=field('loadModels');button.disabled=true;
+  const loadButton=field('loadModels'), saveButton=field('saveClaude');
+  loadButton.disabled=true;
+  function setSettingsBusy(busy){
+    for(const control of [loadButton,saveButton,choices,field('claudeKey'),field('claudeModel')]) control.disabled=busy;
+  }
+  async function loadChoices(key){
     choices.hidden=true;
-    try{
-      const result=await revisionRequest('/settings/claude',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'list',key:field('claudeKey').value.trim()})});
-      choices.replaceChildren(new Option('Choose a model',''),...result.models.map(model=>new Option(model.name+' ('+model.id+')',model.id)));
-      choices.hidden=!result.models.length;
-      message.textContent=result.models.length?'Choose a model, then select Test and save.':'This key returned no models.';
-    }catch(error){message.textContent=error.message;}
-    finally{button.disabled=false;}
+    message.textContent='Loading available models…';
+    const result=await revisionRequest('/settings/claude',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'list',key})});
+    choices.replaceChildren(new Option('Choose a model',''),...result.models.map(model=>new Option(model.name+' ('+model.id+')',model.id)));
+    choices.hidden=!result.models.length;
+    message.textContent=result.models.length?'Choose an available model, then select Test and save.':'This key returned no models.';
+    if(result.models.length)choices.focus();
+  }
+  field('claudeKey').oninput=()=>{choices.hidden=true;choices.replaceChildren();};
+  loadButton.onclick=async()=>{
+    setSettingsBusy(true);
+    try{await loadChoices(field('claudeKey').value.trim());}
+    catch(error){message.textContent=error.message;}
+    finally{setSettingsBusy(false);}
   };
-  field('saveClaude').onclick=async()=>{
-    const button=field('saveClaude');button.disabled=true;
-    const key=field('claudeKey').value.trim();
-    message.textContent='Checking model access…';
+  saveButton.onclick=async()=>{
+    setSettingsBusy(true);
+    const key=field('claudeKey').value.trim(), model=field('claudeModel').value.trim();
     try{
-      const result=await revisionRequest('/settings/claude',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:field('claudeModel').value.trim(),key})});
+      if(!model){await loadChoices(key);return;}
+      message.textContent='Checking model access…';
+      const result=await revisionRequest('/settings/claude',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model,key})});
       field('claudeKey').value='';
       message.textContent='Verified and saved '+result.model+'.';
-    }catch(error){message.textContent=error.message;}
-    finally{button.disabled=false;}
+    }catch(error){
+      if(error.message.startsWith('This model ID was not found')){
+        try{await loadChoices(key);}catch(listError){message.textContent=listError.message;}
+      }else message.textContent=error.message;
+    }finally{setSettingsBusy(false);}
   };
 }
 </script></html>
