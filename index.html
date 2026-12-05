@@ -3,7 +3,7 @@
 <style>*{box-sizing:border-box}body{margin:0;background:#f4f5f1;color:#20392f;font:16px/1.5 system-ui}header{padding:18px 5%;background:#183c32;color:white}main{max-width:1120px;margin:32px auto;padding:0 20px;display:grid;grid-template-columns:minmax(270px,1fr) 2fr;gap:24px}section{background:white;border:1px solid #d3dcd6;border-radius:12px;padding:24px}h1,h2{margin:0 0 18px}label{display:block;font-weight:600;margin:14px 0 5px}textarea,select,input{width:100%;padding:10px;border:1px solid #8c9f96;border-radius:6px;font:inherit}button{background:#235947;color:white;padding:10px 15px;margin:12px 5px 0 0;border:0;border-radius:6px;font:inherit;cursor:pointer}button:disabled{opacity:.55}#draft{min-height:380px}@media(max-width:740px){main{grid-template-columns:1fr}}</style>
 <header><strong>Optra360 AI Studio</strong></header><main><section><details id="claudeSettings" hidden><summary>Claude settings</summary><label for="claudeModel">Claude model ID</label><input id="claudeModel"><label for="claudeKey">New API key</label><input id="claudeKey" type="password" autocomplete="off" placeholder="Leave blank to keep current key"><button id="loadModels">Load available models</button><select id="modelChoices" aria-label="Available Claude models" hidden></select><button id="saveClaude">Test and save</button><p id="claudeMessage" role="status"></p></details><h2>Projects</h2><label for="project">Current project</label><select id="project"></select><button id="addProject">New project</button><label for="document">Document</label><select id="document"></select><label for="template">New document template</label><select id="template"><option value="presentation">Landscape presentation · worked example</option><option value="">Blank document</option><option value="training">PMS training module</option><option value="scorecard">KRA and KPI scorecard</option><option value="workbook">Class 3 Olympiad workbook</option></select><button id="addDocument">New document</button><h2 style="margin-top:24px">Document brief</h2><label for="title">Document title</label><input id="title" value="Training module"><label for="brief">Purpose and audience</label><textarea id="brief" rows="4"></textarea><label for="referenceFile">Import a reference</label><input type="file" id="referenceFile" accept=".pdf,.docx,.txt"><small>PDF, DOCX or UTF-8 text · up to 8 MB</small><label for="reference">Reference text</label><textarea id="reference" rows="6"></textarea><label for="outline">Outline · one heading per line</label><textarea id="outline" rows="5">Learning objectives
 Worked example
-Practice questions</textarea><label for="section">Section to generate</label><select id="section"></select><button id="generate">Generate section</button></section><section><h1>Document editor</h1><label for="draft">Editable Markdown</label><textarea id="draft"></textarea><label for="format">Export format</label><select id="format"><option value="pptx" selected>Landscape PowerPoint (.pptx)</option><option value="webm">Landscape slide video (.webm)</option><option value="docx">Word document (.docx)</option><option value="print">Print / Save as PDF</option><option value="html">HTML</option><option value="md">Markdown</option><option value="txt">Plain text</option></select><label for="orientation">Page orientation</label><select id="orientation"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select><button id="download">Export document</button><details><summary>Generation usage</summary><p id="usageSummary"></p><table id="usageTable" hidden><thead><tr><th>Generated</th><th>Section</th><th>Input tokens</th><th>Output tokens</th></tr></thead><tbody id="usageRows"></tbody></table></details><details><summary>Saved revisions</summary><button id="snapshot">Save revision on this computer</button><label for="revisions">Revision history</label><select id="revisions"></select><button id="finalize" hidden>Mark selected revision final</button><button id="restore" disabled>Open as new document</button><div id="sharing" hidden><label for="recipient">Share selected revision with account</label><input id="recipient" autocomplete="off"><button id="shareRevision">Send a copy</button></div></details><details id="reviewPanel" hidden><summary>Review centre</summary><div id="submitReview" hidden><label for="reviewer">Reviewer username</label><input id="reviewer"><button id="submitForReview">Submit selected saved revision</button></div><button id="refreshReviews">Refresh reviews</button><label for="reviewList">Submitted revisions</label><select id="reviewList"></select><pre style="white-space:pre-wrap;overflow-wrap:anywhere" id="reviewPreview"></pre><div id="reviewDecision" hidden><label for="reviewNote">Reviewer comments</label><textarea id="reviewNote"></textarea><button id="approve">Approve revision</button><button id="requestChanges">Request changes</button></div></details><p id="status" role="status"></p></section></main>
+Practice questions</textarea><label for="section">Section to generate</label><select id="section"></select><button id="generate">Generate section</button></section><section><h1>Document editor</h1><label for="draft">Editable Markdown</label><textarea id="draft"></textarea><details open id="aiMedia"><summary>AI presentations and video</summary><button id="aiDeck">Create slides with Claude</button><button id="aiFilm">Create video from slides with Claude</button><p id="mediaStatus" role="status"></p></details><label for="format">Export format</label><select id="format"><option value="pptx" selected>Landscape PowerPoint (.pptx)</option><option value="webm">Landscape slide video (.webm)</option><option value="docx">Word document (.docx)</option><option value="print">Print / Save as PDF</option><option value="html">HTML</option><option value="md">Markdown</option><option value="txt">Plain text</option></select><label for="orientation">Page orientation</label><select id="orientation"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select><button id="download">Export document</button><details><summary>Generation usage</summary><p id="usageSummary"></p><table id="usageTable" hidden><thead><tr><th>Generated</th><th>Section</th><th>Input tokens</th><th>Output tokens</th></tr></thead><tbody id="usageRows"></tbody></table></details><details><summary>Saved revisions</summary><button id="snapshot">Save revision on this computer</button><label for="revisions">Revision history</label><select id="revisions"></select><button id="finalize" hidden>Mark selected revision final</button><button id="restore" disabled>Open as new document</button><div id="sharing" hidden><label for="recipient">Share selected revision with account</label><input id="recipient" autocomplete="off"><button id="shareRevision">Send a copy</button></div></details><details id="reviewPanel" hidden><summary>Review centre</summary><div id="submitReview" hidden><label for="reviewer">Reviewer username</label><input id="reviewer"><button id="submitForReview">Submit selected saved revision</button></div><button id="refreshReviews">Refresh reviews</button><label for="reviewList">Submitted revisions</label><select id="reviewList"></select><pre style="white-space:pre-wrap;overflow-wrap:anywhere" id="reviewPreview"></pre><div id="reviewDecision" hidden><label for="reviewNote">Reviewer comments</label><textarea id="reviewNote"></textarea><button id="approve">Approve revision</button><button id="requestChanges">Request changes</button></div></details><p id="status" role="status"></p></section></main>
 <script>
 const field = id => document.getElementById(id);
 const ids = ['title','brief','reference','outline','draft'];
@@ -19,6 +19,32 @@ const docs = new Map();
 function persist(key, value) {
   try { localStorage.setItem(prefix + key, JSON.stringify(value)); }
   catch { field('status').textContent = 'Browser storage unavailable. Download your draft.'; }
+}
+function aiGeometry(slide){
+  const parts=[];
+  const rect=(x,y,w,h,color)=>parts.push({x,y,w,h,color});
+  const text=(value,x,y,w,h,size,color,bold=false)=>parts.push({value,x,y,w,h,size,color,bold});
+  const items=slide.items, count=items.length;
+  if(slide.layout==='insight'){
+    items.forEach((item,i)=>{
+      const y=178+i*139;
+      rect(72,y,355,116,i?'D5E7DC':'185748');
+      text(item.label,88,y+8,324,98,2650,i?'173D38':'FFFFFF',true);
+      text(item.detail,462,y+7,735,102,2220,'173D38');
+    });
+  }else{
+    const width=(1136-32*(count-1))/count;
+    items.forEach((item,i)=>{
+      const x=72+i*(width+32), dark=slide.layout==='comparison'&&i===0;
+      rect(x,193,width,348,dark?'194C42':'E2ECE4');
+      rect(x,193,width,8,i===0?'DDA449':'508576');
+      if(slide.layout==='process')text(String(i+1).padStart(2,'0'),x+18,215,width-36,60,2200,'337860',true);
+      text(item.label,x+18,slide.layout==='process'?286:245,width-36,100,2650,dark?'FFFFFF':'173D38',true);
+      text(item.detail,x+18,390,width-36,132,1900,dark?'E8F4EF':'28483E');
+      if(slide.layout==='process' && i<count-1)text('›',x+width,313,32,69,2600,'387D65',true);
+    });
+  }
+  return parts;
 }
 function save() {
   const doc = docs.get(documentId);
@@ -283,7 +309,12 @@ function pptxDocument(slides){
     }else{
       label(slide.title,60,34,1160,110,3300,'173D38',true);
       shape('Header rule','rect',72,150,1136,3,'BBD1C6');
-      if(count && +count[2]>0 && +count[1]<=+count[2]){
+      if(slide.items){
+        for(const p of aiGeometry(slide)) {
+          if(p.value!==undefined)label(p.value,p.x,p.y,p.w,p.h,p.size,p.color,p.bold);
+          else shape('Layout panel','rect',p.x,p.y,p.w,p.h,p.color);
+        }
+      }else if(count && +count[2]>0 && +count[1]<=+count[2]){
         const done=Number(count[1]),total=Number(count[2]),percent=100*done/total;
         label(Number(percent.toFixed(1))+'%',60,205,480,165,7800,'155D51',true);
         label(done+' of '+total,68,371,420,85,3200);
@@ -332,7 +363,8 @@ function pptxDocument(slides){
         });
       }
     }
-    label(n+' / '+slides.length,1110,659,135,41,1300,cover?'B9DFCE':'52746B');    part('ppt/slides/slide'+n+'.xml','slide','<p:sld '+pres+'><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="'+(cover?'173D38':'F6F7F1')+'"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree>'+group+shapes+'</p:spTree></p:cSld></p:sld>');
+    label(n+' / '+slides.length,1110,659,135,41,1300,cover?'B9DFCE':'52746B');
+    part('ppt/slides/slide'+n+'.xml','slide','<p:sld '+pres+'><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="'+(cover?'173D38':'F6F7F1')+'"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree>'+group+shapes+'</p:spTree></p:cSld></p:sld>');
     refs.push([n+1,'slide','slides/slide'+n+'.xml']);
     files['ppt/slides/_rels/slide'+n+'.xml.rels']=relationships([[1,'slideLayout','../slideLayouts/slideLayout1.xml']]);
   });
@@ -360,8 +392,16 @@ async function slideVideo(slides){
       ctx.fillStyle=color;rows.forEach((row,j)=>ctx.fillText(row,x,y+(j+1)*size*1.2,width));
     }
     wrap(slide.title,72,slide.cover?231:50,1136,145,slide.cover?68:48,slide.cover?'white':'#173D38',true);
-    slide.lines.forEach((line,k)=>wrap(line,88,206+k*89,1105,79,32,'#233F3A',false));
-    wrap((i+1)+' / '+slides.length,1130,653,112,44,18,slide.cover?'white':'#52746B',false);
+    if(slide.items){
+      for(const p of aiGeometry(slide)){
+        if(p.value!==undefined)wrap(p.value,p.x,p.y,p.w,p.h,p.size/75,'#'+p.color,p.bold);
+        else{ctx.fillStyle='#'+p.color;ctx.fillRect(p.x,p.y,p.w,p.h);}
+      }
+    }else slide.lines.forEach((line,k)=>wrap(line,88,206+k*89,1105,79,32,'#233F3A',false));
+    if(slide.caption){
+      ctx.fillStyle='#102F29';ctx.fillRect(0,600,1280,120);
+      wrap(slide.caption,68,610,1130,90,27,'#FFFFFF',false);
+    }else wrap((i+1)+' / '+slides.length,1130,653,112,44,18,slide.cover?'white':'#52746B',false);
   }
   try{
     const rec=new MediaRecorder(stream,{mimeType:'video/webm'});
@@ -370,11 +410,56 @@ async function slideVideo(slides){
     const render=async()=>{for(let i=0;i<slides.length;i++){
       if(rec.state==='inactive')break;
       field('status').textContent='Recording slide '+(i+1)+' of '+slides.length+' · keep this tab visible.';
-      draw(slides[i],i);await new Promise(resolve=>setTimeout(resolve,6000));
+      draw(slides[i],i);await new Promise(resolve=>setTimeout(resolve,(slides[i].seconds||6)*1000));
     }if(rec.state==='recording')rec.stop();};
     await Promise.race([render(),done]);return await done;
   }finally{stream.getTracks().forEach(track=>track.stop());}
 }
+function mediaDownload(blob,title,ext){
+  const url=URL.createObjectURL(blob),link=document.createElement('a');
+  link.href=url;link.download=(title||'Presentation')+'.'+ext;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function validText(value,max){return typeof value==='string' && value.trim().length>0 && value.length<=max;}
+async function createMedia(video){
+  const id=documentId, doc=docs.get(id), title=field('title').value.trim()||'Presentation';
+  const brief=field('brief').value, reference=field('reference').value, draft=field('draft').value;
+  const controls=['aiDeck','aiFilm','generate','project','document','addProject','addDocument','restore'];
+  const states=controls.map(key=>field(key).disabled);
+  const status=field('mediaStatus');
+  try{
+    if(video && (!window.MediaRecorder || !document.createElement('canvas').captureStream || !MediaRecorder.isTypeSupported('video/webm')))throw Error('This browser cannot record WebM video.');
+    const source={title,brief,reference,draft};
+    const slides=video?(doc.aiSlides || presentationSlides(title,draft)):null;
+    if(video && !doc.aiSlides && !draft.trim())throw Error('Create slides or add a slide draft first.');
+    controls.forEach(key=>field(key).disabled=true);
+    status.textContent=video?'Claude is creating scene captions and timings…':'Claude is designing the slides…';
+    const result=await revisionRequest('/generate/'+(video?'video':'slides'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(video?{slides}:source)});
+    const input=result.usage?.input_tokens, output=result.usage?.output_tokens;
+    if(Number.isSafeInteger(input)&&Number.isSafeInteger(output)){
+      (doc.usage??=[]).push({section:video?'AI video storyboard':'AI slide deck',time:new Date().toISOString(),input,output});
+      persist('doc/'+id,doc);if(documentId===id)showUsage(doc.usage);
+    }
+    let plan;
+    try{plan=JSON.parse(result.text.trim().replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,''));}catch{throw Error('Claude returned an incomplete plan. See Generation usage before retrying.');}
+    if(!video){
+      if(!validText(plan.title,200)||!Array.isArray(plan.slides)||plan.slides.length<1||plan.slides.length>12||!plan.slides.every(s=>validText(s.title,160)&&['insight','comparison','process'].includes(s.layout)&&Array.isArray(s.items)&&s.items.length>=2&&s.items.length<=3&&s.items.every(p=>validText(p.label,90)&&validText(p.detail,220))))throw Error('The slide plan could not be rendered. See Generation usage before retrying.');
+      const deck=[{title:plan.title,cover:true,lines:[]},...plan.slides.map(s=>({title:s.title,layout:s.layout,items:s.items,lines:s.items.map(p=>p.label+' — '+p.detail)}))];
+      const blob=pptxDocument(deck);doc.aiSlides=deck;persist('doc/'+id,doc);mediaDownload(blob,plan.title,'pptx');
+      status.textContent=deck.length+' editable slides downloaded. Video will use this saved deck.';
+    }else{
+      if(!Array.isArray(plan.scenes)||plan.scenes.length!==slides.length||!plan.scenes.every((s,i)=>s.index===i&&validText(s.caption,220)&&Number.isInteger(s.seconds)&&s.seconds>=4&&s.seconds<=15))throw Error('The storyboard did not match the slide sequence. See Generation usage before retrying.');
+      const scenes=slides.map((s,i)=>({...s,caption:plan.scenes[i].caption,seconds:plan.scenes[i].seconds}));
+      status.textContent='Recording the captioned video. Keep this tab visible.';
+      mediaDownload(await slideVideo(scenes),slides[0].title,'webm');status.textContent='Captioned video downloaded.';
+    }
+    if(input!=null && output!=null)status.textContent+=' '+input+' input / '+output+' output tokens.';
+  }catch(error){status.textContent=error.message;}
+  finally{controls.forEach((key,i)=>field(key).disabled=states[i]);}
+}
+field('aiMedia').hidden=readOnly;
+field('aiDeck').onclick=()=>createMedia(false);
+field('aiFilm').onclick=()=>createMedia(true);
+
 field('download').onclick=async()=>{
   const title=field('title').value.trim() || 'Document', draft=field('draft').value;
   const format=field('format').value, orientation=field('orientation').value;
