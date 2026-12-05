@@ -87,6 +87,15 @@ const server = http.createServer(async (req, res) => {
         if (!input || !keys.every(key => typeof input[key] === 'string')) return reply(400,{error:'Missing document fields.'});
         const id = randomUUID();
         const record = {id, saved:new Date().toISOString(), ...Object.fromEntries(keys.map(key => [key,input[key]]))};
+        if(input.aiSlides!==undefined){
+          const deck=input.aiSlides;
+          if(!Array.isArray(deck)||deck.length<1||deck.length>120||!deck.every(s=>s && typeof s.title==='string' && Array.isArray(s.lines) && s.lines.every(l=>typeof l==='string') && (!s.items || (Array.isArray(s.items)&&s.items.length>=2&&s.items.length<=3&&s.items.every(p=>p&&typeof p.label==='string'&&typeof p.detail==='string')))))return reply(400,{error:'Invalid saved slide deck.'});
+          record.aiSlides=deck;
+          if(input.storyboard!==undefined){
+            if(!Array.isArray(input.storyboard)||input.storyboard.length!==deck.length||!input.storyboard.every(s=>s && typeof s.caption==='string' && Number.isInteger(s.seconds)&&s.seconds>=4&&s.seconds<=15))return reply(400,{error:'Invalid saved video scenes.'});
+            record.storyboard=input.storyboard;
+          }
+        }
         const file = join(directory,id);
         await writeFile(file+'.tmp',JSON.stringify(record),{flag:'wx',mode:0o600});
         await rename(file+'.tmp',file+'.json');
