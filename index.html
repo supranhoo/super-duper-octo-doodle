@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Optra360 AI Studio</title>
 <style>*{box-sizing:border-box}body{margin:0;background:#f4f5f1;color:#20392f;font:16px/1.5 system-ui}header{padding:18px 5%;background:#183c32;color:white}main{max-width:1120px;margin:32px auto;padding:0 20px;display:grid;grid-template-columns:minmax(270px,1fr) 2fr;gap:24px}section{background:white;border:1px solid #d3dcd6;border-radius:12px;padding:24px}h1,h2{margin:0 0 18px}label{display:block;font-weight:600;margin:14px 0 5px}textarea,select,input{width:100%;padding:10px;border:1px solid #8c9f96;border-radius:6px;font:inherit}button{background:#235947;color:white;padding:10px 15px;margin:12px 5px 0 0;border:0;border-radius:6px;font:inherit;cursor:pointer}button:disabled{opacity:.55}#draft{min-height:380px}@media(max-width:740px){main{grid-template-columns:1fr}}</style>
-<header><strong>Optra360 AI Studio</strong></header><main><section><h2>Projects</h2><label for="project">Current project</label><select id="project"></select><button id="addProject">New project</button><label for="document">Document</label><select id="document"></select><button id="addDocument">New document</button><h2 style="margin-top:24px">Document brief</h2><label for="title">Document title</label><input id="title" value="Training module"><label for="brief">Purpose and audience</label><textarea id="brief" rows="4"></textarea><label for="reference">Reference text</label><textarea id="reference" rows="6"></textarea><label for="outline">Outline · one heading per line</label><textarea id="outline" rows="5">Learning objectives
+<header><strong>Optra360 AI Studio</strong></header><main><section><h2>Projects</h2><label for="project">Current project</label><select id="project"></select><button id="addProject">New project</button><label for="document">Document</label><select id="document"></select><label for="template">New document template</label><select id="template"><option value="">Blank document</option><option value="training">PMS training module</option><option value="scorecard">KRA and KPI scorecard</option><option value="workbook">Class 3 Olympiad workbook</option></select><button id="addDocument">New document</button><h2 style="margin-top:24px">Document brief</h2><label for="title">Document title</label><input id="title" value="Training module"><label for="brief">Purpose and audience</label><textarea id="brief" rows="4"></textarea><label for="reference">Reference text</label><textarea id="reference" rows="6"></textarea><label for="outline">Outline · one heading per line</label><textarea id="outline" rows="5">Learning objectives
 Worked example
 Practice questions</textarea><label for="section">Section to generate</label><select id="section"></select><button id="generate">Generate section</button></section><section><h1>Document editor</h1><label for="draft">Editable Markdown</label><textarea id="draft"></textarea><button id="download">Download Markdown</button><p id="status" role="status"></p></section></main>
 <script>
@@ -71,9 +71,29 @@ field('addProject').onclick = () => {
   const name = prompt('Project name')?.trim();
   if (name) { newProject(name); display(); }
 };
+const templates = {
+  "training": {
+    "title": "PMS training module",
+    "brief": "Create a practical PMS training module for employees and reviewers. Use the supplied policy for weights, thresholds and approval responsibilities. Explain one worked example and flag missing policy details.",
+    "outline": "Learning objectives\nPerformance review cycle\nKRA and KPI scoring example\nReviewer responsibilities\nKnowledge check"
+  },
+  "scorecard": {
+    "title": "KRA and KPI scorecard",
+    "brief": "Draft a role-specific scorecard using the supplied responsibilities and approved scoring rules. Include category, KRA, KPI description, formula, unit, frequency, direction, target, weight, rating bands, data source and owner. Flag missing inputs. Check that weights total 100%.",
+    "outline": "Role and review period\nKRA and KPI table\nRating bands and worked example\nData sources and validation"
+  },
+  "workbook": {
+    "title": "Class 3 Olympiad workbook",
+    "brief": "Write for a Class 3 learner preparing for an Olympiad. Use the supplied syllabus, plain language and worked examples. Create 20 multiple-choice practice questions with four options each and a separate answer key. Keep answers out of the practice section.",
+    "outline": "Topic overview\nWorked examples\nPractice questions\nAnswer key and explanations"
+  }
+};
 field('addDocument').onclick = () => {
-  const title = prompt('Document title')?.trim();
-  if (title) { newDoc({...defaults,title}); display(); }
+  const template = templates[field('template').value] || {};
+  const title = prompt('Document title', template.title || '')?.trim();
+  if (!title) return;
+  newDoc({...defaults,...template,title});
+  display();
 };
 function refreshOutline() {
   const select = field('section');
