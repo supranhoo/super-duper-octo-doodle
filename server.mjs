@@ -1,3 +1,4 @@
+import {claudeSettings} from './claude-settings.mjs';
 import {reviews} from './reviews.mjs';
 import {workspaceAccess} from './workspace-access.mjs';
 import {execFile} from 'node:child_process';
@@ -11,6 +12,7 @@ import {mkdir, readFile, readdir, rename, writeFile} from 'node:fs/promises';
 const origin = 'http://127.0.0.1:3030';
 const authorize = workspaceAccess(process.env.OPTRA_ACCOUNTS_JSON, origin);
 const singleOwner = process.env.OPTRA_ACCOUNTS_JSON === undefined || Object.keys(JSON.parse(process.env.OPTRA_ACCOUNTS_JSON)).length === 1;
+const settings = claudeSettings(join(homedir(),'.optra360'));
 let busy = false;
 const server = http.createServer(async (req, res) => {
   const reply = (status, data) => {
@@ -21,6 +23,7 @@ const server = http.createServer(async (req, res) => {
   let account;
   try { account = await authorize(req,res); } catch { return reply(400,{error:'Incomplete request.'}); }
   if (!account) return;
+  if(req.url==='/settings/claude')return settings.handle(req,reply,singleOwner && account.role==='creator',origin);
   if(req.url==='/reviews' || req.url.startsWith('/reviews/')) return reviews(req,account,join(homedir(),'.optra360'),origin,reply);
   if (['viewer','reviewer'].includes(account.role) && req.method !== 'GET') return reply(403,{error:'Viewer accounts have read-only access.'});
   if (req.method === 'GET' && req.url === '/') {
@@ -128,8 +131,10 @@ const server = http.createServer(async (req, res) => {
   }
   if (req.method !== 'POST' || req.url !== '/generate') return reply(404,{error:'Unknown route.'});
   if (req.headers.origin !== origin) return reply(403,{error:'Invalid origin.'});
-  const {ANTHROPIC_API_KEY:key, ANTHROPIC_MODEL:model} = process.env;
-  if (!key || !model) return reply(503,{error:'Set ANTHROPIC_API_KEY and ANTHROPIC_MODEL on the server.'});
+  let key,model;
+  try { ({key,model}=await settings.current()); }
+  catch { return reply(503,{error:'Stored Claude settings could not be read.'}); }
+  if (!key || !model) return reply(503,{error:'Configure the Claude API key and model in owner settings or the server environment.'});
   if (busy) return reply(409,{error:'Another section is being generated.'});
   busy = true;
   try {
