@@ -280,10 +280,17 @@ function pptxDocument(slides){
   const map='<p:clrMap accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" bg1="lt1" bg2="lt2" tx1="dk1" tx2="dk2" hlink="hlink" folHlink="folHlink"/>';
   part('ppt/slideMasters/slideMaster1.xml','slideMaster','<p:sldMaster '+pres+'><p:cSld><p:spTree>'+group+'</p:spTree></p:cSld>'+map+'<p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst></p:sldMaster>');
   part('ppt/slideLayouts/slideLayout1.xml','slideLayout','<p:sldLayout '+pres+' type="blank" preserve="1"><p:cSld name="Blank"><p:spTree>'+group+'</p:spTree></p:cSld></p:sldLayout>');
-  files['ppt/slideMasters/_rels/slideMaster1.xml.rels']=relationships([[1,'slideLayout','../slideLayouts/slideLayout1.xml']]);
+  const colors={dk1:'132E28',lt1:'FFFFFF',dk2:'244D42',lt2:'F6F7F1',accent1:'21826D',accent2:'E3A34B',accent3:'528FA8',accent4:'A8D6BF',accent5:'7C6794',accent6:'B66B4B',hlink:'28618D',folHlink:'704C81'};
+  const palette=Object.entries(colors).map(([name,value])=>'<a:'+name+'><a:srgbClr val="'+value+'"/></a:'+name+'>').join('');
+  const fonts=kind=>'<a:'+kind+'Font><a:latin typeface="Aptos"/><a:ea typeface=""/><a:cs typeface=""/></a:'+kind+'Font>';
+  const fill='<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>';
+  const line='<a:ln w="12700">'+fill+'<a:prstDash val="solid"/></a:ln>';
+  files['ppt/theme/theme1.xml']='<a:theme xmlns:a="'+ns+'drawingml/2006/main" name="Studio"><a:themeElements><a:clrScheme name="Studio">'+palette+'</a:clrScheme><a:fontScheme name="Studio">'+fonts('major')+fonts('minor')+'</a:fontScheme><a:fmtScheme name="Studio"><a:fillStyleLst>'+fill.repeat(3)+'</a:fillStyleLst><a:lnStyleLst>'+line.repeat(3)+'</a:lnStyleLst><a:effectStyleLst>'+'<a:effectStyle><a:effectLst/></a:effectStyle>'.repeat(3)+'</a:effectStyleLst><a:bgFillStyleLst>'+fill.repeat(3)+'</a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>';
+  types.push('<Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>');
+  files['ppt/slideMasters/_rels/slideMaster1.xml.rels']=relationships([[1,'slideLayout','../slideLayouts/slideLayout1.xml'],[2,'theme','../theme/theme1.xml']]);
   files['ppt/slideLayouts/_rels/slideLayout1.xml.rels']=relationships([[1,'slideMaster','../slideMasters/slideMaster1.xml']]);
   files['_rels/.rels']=relationships([[1,'officeDocument','ppt/presentation.xml']]);
-  const refs=[[1,'slideMaster','slideMasters/slideMaster1.xml']];
+  const refs=[[1,'slideMaster','slideMasters/slideMaster1.xml'],[slides.length+2,'theme','theme/theme1.xml']];
   slides.forEach((slide,i)=>{
     const n=i+1,cover=slide.cover,fg=cover?'FFFFFF':'173D38';
     let id=2, shapes='';
