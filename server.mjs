@@ -19,11 +19,12 @@ const server = http.createServer(async (req, res) => {
   let account;
   try { account = await authorize(req,res); } catch { return reply(400,{error:'Incomplete request.'}); }
   if (!account) return;
+  if (account.role === 'viewer' && req.method !== 'GET') return reply(403,{error:'Viewer accounts have read-only access.'});
   if (req.method === 'GET' && req.url === '/') {
     try {
       const page = await readFile(new URL('./index.html', import.meta.url));
       res.writeHead(200, {'Content-Type':'text/html; charset=utf-8'});
-      res.end(account.name ? page.toString().replace('<html lang="en">','<html lang="en" data-account="'+account.name+'">').replace('</header>','<form action="/logout" method="post"><button>Sign out</button></form></header>') : page);
+      res.end(account.name ? page.toString().replace('<html lang="en">','<html lang="en" data-account="'+account.name+'" data-role="'+account.role+'">').replace('</header>','<form action="/logout" method="post"><button>Sign out</button></form></header>') : page);
     } catch { reply(500,{error:'Editor unavailable.'}); }
     return;
   }
@@ -82,6 +83,18 @@ const server = http.createServer(async (req, res) => {
         const record = {id, saved:new Date().toISOString(), ...Object.fromEntries(keys.map(key => [key,input[key]]))};
         const file = join(directory,id);
         await writeFile(file+'.tmp',JSON.stringify(record),{flag:'wx',mode:0o600});
+        await rename(file+'.tmp',file+'.json');
+        return reply(201,{id});
+      }
+      const share = /^\/revisions\/([a-f0-9-]{36})\/share\/([a-z0-9_-]{1,48})$/.exec(req.url);
+      if (req.method === 'POST' && share) {
+        if (req.headers.origin !== origin || !account.canShareWith?.(share[2])) return reply(403,{error:'Choose another configured account.'});
+        const source = JSON.parse(await readFile(join(directory,share[1]+'.json'),'utf8'));
+        const inbox = join(homedir(),'.optra360','accounts',share[2],'revisions');
+        await mkdir(inbox,{recursive:true,mode:0o700});
+        const id = randomUUID(), file = join(inbox,id);
+        const copy = {...source,id,sharedBy:account.name,saved:new Date().toISOString()};
+        await writeFile(file+'.tmp',JSON.stringify(copy),{flag:'wx',mode:0o600});
         await rename(file+'.tmp',file+'.json');
         return reply(201,{id});
       }
