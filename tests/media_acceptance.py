@@ -1,0 +1,60 @@
+"""Run with Python Playwright, installed Chromium, and ffprobe on PATH."""
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+from zipfile import ZipFile
+
+from playwright.sync_api import sync_playwright
+
+
+def run(browser, folder, title, points):
+    page = browser.new_page(accept_downloads=True)
+    page.route("http://localhost/**", lambda route: route.fulfill(
+        body=Path("index.html").read_text(encoding="utf-8"), content_type="text/html"
+    ) if route.request.url.endswith("/") else route.fulfill(json=[]))
+    slide = {"title": title, "layout": "comparison", "items": points}
+    def generation(route):
+        video = route.request.url.endswith("/video")
+        if video:
+            assert len(route.request.post_data_json["slides"]) == 2
+        plan = {"scenes": [{"index": i, "seconds": 4, "caption": f"{title} scene {i+1}"} for i in range(2)]} if video else {"title": title, "slides": [slide]}
+        route.fulfill(json={"text": json.dumps(plan), "usage": {"input_tokens": 10, "output_tokens": 20}})
+    page.route("**/generate/*", generation)
+    page.goto("http://localhost/")
+    page.locator("#brief").fill(title)
+    with page.expect_download() as deck:
+        page.locator("#aiDeck").click()
+    pptx = folder / (title + ".pptx")
+    deck.value.save_as(pptx)
+    with ZipFile(pptx) as archive:
+        assert archive.testzip() is None
+        assert title.encode() in archive.read("ppt/slides/slide2.xml")
+        assert "ppt/theme/theme1.xml" in archive.namelist()
+    with page.expect_download(timeout=30000) as film:
+        page.locator("#aiFilm").click()
+    path = folder / (title + ".webm")
+    film.value.save_as(path)
+    frames = json.loads(subprocess.check_output(["ffprobe","-v","error","-select_streams","v:0","-show_packets","-show_entries","packet=pts_time","-of","json",str(path)]))["packets"]
+    last = float(frames[-1]["pts_time"])
+    print(title, "last frame timestamp", last, flush=True)
+    assert 7.5 <= last <= 10, "Last scene was cut short"
+    page.route("**/playback.webm", lambda r: r.fulfill(path=str(path), content_type="video/webm"))
+    played = page.evaluate("""async () => {
+      const v=document.createElement('video'); v.muted=true; document.body.append(v);
+      const ended=new Promise((resolve,reject)=>{v.onended=()=>resolve([v.videoWidth,v.videoHeight,v.currentTime]);v.onerror=reject;setTimeout(()=>reject(Error('Playback timed out')),20000)});
+      v.src='/playback.webm'; await v.play(); return ended;
+    }""")
+    assert played[:2] == [1280,720] and played[2] >= 7.5, played
+    print("Chromium played through ended:", played, flush=True)
+    page.close()
+
+
+if __name__ == "__main__":
+    with sync_playwright() as pw, tempfile.TemporaryDirectory() as scratch:
+        browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or shutil.which("chromium"), args=["--no-sandbox"])
+        for title, pairs in [("Trainee induction", [("Arrival","Collect your badge"),("Orientation","Meet your trainer")]),("Calibration KPI", [("On time","48 of 50 records"),("Completion","96 percent")])]:
+            run(browser, Path(scratch), title, [{"label":a,"detail":b} for a,b in pairs])
+        browser.close()
