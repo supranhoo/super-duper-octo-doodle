@@ -50,6 +50,19 @@ def run(browser, folder, title, points):
     print("Chromium played through ended:", played, flush=True)
     page.locator("#mediaEditor > summary").click()
     page.locator("#savedVideoFormat").select_option("mp4")
+    page.locator("#savedSlide").select_option(index=1)
+    note = "Ask the group & discuss <evidence>."
+    page.locator("#speakerNotes").fill(note + "\nPause for questions.")
+    page.locator("#applySlide").click()
+    with page.expect_download() as annotated:
+        page.locator("#savedPpt").click()
+    annotated.value.save_as(pptx)
+    from xml.etree import ElementTree
+    with ZipFile(pptx) as archive:
+        notes = ElementTree.fromstring(archive.read("ppt/notesSlides/notesSlide2.xml"))
+        assert list(notes.itertext()) == [note, "Pause for questions."]
+        assert b"notesSlide2.xml" in archive.read("ppt/slides/_rels/slide2.xml.rels")
+        assert "ppt/notesSlides/notesSlide1.xml" not in archive.namelist()
     narrated = title == "Trainee induction"
     if narrated:
         tone = subprocess.check_output(["ffmpeg", "-v", "error", "-f", "lavfi", "-i",
