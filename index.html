@@ -482,6 +482,11 @@ async function slideVideo(slides,format='webm',voice=null,level=1){
       source=audio.createBufferSource();
       source.buffer=buffer;
       const gain=audio.createGain(), output=audio.createMediaStreamDestination();
+      // Keep an audio clock through the last scene when narration finishes early.
+      const silence=audio.createConstantSource();
+      silence.offset.value=0;
+      silence.connect(output);
+      silence.start();
       gain.gain.value=level;
       source.connect(gain).connect(output);
       stream.addTrack(output.stream.getAudioTracks()[0]);
