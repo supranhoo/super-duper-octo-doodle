@@ -51,6 +51,7 @@ def run(browser, folder, title, points):
     page.locator("#mediaEditor > summary").click()
     page.locator("#savedVideoFormat").select_option("mp4")
     page.locator("#savedSlide").select_option(index=1)
+    page.locator("#sceneTransition").select_option("fade")
     note = "Ask the group & discuss <evidence>."
     page.locator("#speakerNotes").fill(note + "\nPause for questions.")
     page.locator("#applySlide").click()
@@ -105,6 +106,14 @@ def run(browser, folder, title, points):
         assert max(map(abs, samples[24000:32000])) < 100
     assert 7.5 <= float(info["format"]["duration"]) <= 10
     subprocess.run(["ffmpeg", "-v", "error", "-xerror", "-i", str(mp4), "-f", "null", "-"], check=True)
+    # Sample the decoded second scene across its 600 ms entrance.
+    def brightness(at):
+        pixel = subprocess.check_output(["ffmpeg", "-v", "error", "-i", str(mp4),
+            "-ss", str(at), "-frames:v", "1", "-vf", "scale=1:1,format=gray",
+            "-f", "rawvideo", "-"])
+        return pixel[0]
+    early, middle, settled = [brightness(at) for at in (4.05, 4.30, 4.85)]
+    assert early + 20 < middle < settled - 20, (early, middle, settled)
     page.close()
 
 
