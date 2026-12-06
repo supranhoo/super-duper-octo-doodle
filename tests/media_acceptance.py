@@ -48,6 +48,7 @@ def run(browser, folder, title, points):
     }""")
     assert played[:2] == [1280,720] and played[2] >= 7.5, played
     print("Chromium played through ended:", played, flush=True)
+    page.locator("#mediaEditor > summary").click()
     page.locator("#savedVideoFormat").select_option("mp4")
     with page.expect_download(timeout=30000) as export:
         page.locator("#savedVideo").click()
