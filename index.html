@@ -3,7 +3,7 @@
 <style>*{box-sizing:border-box}body{margin:0;background:#f4f5f1;color:#20392f;font:16px/1.5 system-ui}header{padding:18px 5%;background:#183c32;color:white}main{max-width:1120px;margin:32px auto;padding:0 20px;display:grid;grid-template-columns:minmax(270px,1fr) 2fr;gap:24px}section{background:white;border:1px solid #d3dcd6;border-radius:12px;padding:24px}h1,h2{margin:0 0 18px}label{display:block;font-weight:600;margin:14px 0 5px}textarea,select,input{width:100%;padding:10px;border:1px solid #8c9f96;border-radius:6px;font:inherit}button{background:#235947;color:white;padding:10px 15px;margin:12px 5px 0 0;border:0;border-radius:6px;font:inherit;cursor:pointer}button:disabled{opacity:.55}#draft{min-height:380px}@media(max-width:740px){main{grid-template-columns:1fr}}</style>
 <header><strong>Optra360 AI Studio</strong></header><main><section><details id="claudeSettings" hidden><summary>Claude settings</summary><label for="claudeModel">Claude model ID</label><input id="claudeModel"><label for="claudeKey">New API key</label><input id="claudeKey" type="password" autocomplete="off" placeholder="Leave blank to keep current key"><button id="loadModels">Load available models</button><select id="modelChoices" aria-label="Available Claude models" hidden></select><button id="saveClaude">Test and save</button><p id="claudeMessage" role="status"></p></details><h2>Projects</h2><label for="project">Current project</label><select id="project"></select><button id="addProject">New project</button><label for="document">Document</label><select id="document"></select><label for="template">New document template</label><select id="template"><option value="presentation">Landscape presentation · worked example</option><option value="">Blank document</option><option value="training">PMS training module</option><option value="scorecard">KRA and KPI scorecard</option><option value="workbook">Class 3 Olympiad workbook</option></select><button id="addDocument">New document</button><h2 style="margin-top:24px">Document brief</h2><label for="title">Document title</label><input id="title" value="Training module"><label for="brief">Purpose and audience</label><textarea id="brief" rows="4"></textarea><label for="referenceFile">Import a reference</label><input type="file" id="referenceFile" accept=".pdf,.docx,.txt"><small>PDF, DOCX or UTF-8 text · up to 8 MB</small><label for="reference">Reference text</label><textarea id="reference" rows="6"></textarea><label for="outline">Outline · one heading per line</label><textarea id="outline" rows="5">Learning objectives
 Worked example
-Practice questions</textarea><label for="section">Section to generate</label><select id="section"></select><button id="generate">Generate section</button></section><section><h1>Document editor</h1><label for="draft">Editable Markdown</label><textarea id="draft"></textarea><details open id="aiMedia"><summary>AI presentations and video</summary><button id="aiDeck">Create slides with Claude</button><button id="aiFilm">Create video from slides with Claude</button><details id="mediaEditor"><summary>Edit saved slides and video</summary><label for="savedSlide">Slide</label><select id="savedSlide"></select><label for="slideHeadline">Headline</label><input id="slideHeadline" maxlength="200"><div id="slideItems"></div><div id="sceneFields"><label for="sceneCaption">Video caption</label><textarea id="sceneCaption" maxlength="220"></textarea><label for="sceneDuration">Scene duration (seconds)</label><input id="sceneDuration" type="number" min="4" max="15"></div><button id="applySlide">Save slide edits</button><button id="savedPpt">Download saved PowerPoint</button><button id="savedVideo">Record saved storyboard</button><p id="slideFeedback" role="status"></p></details><p id="mediaStatus" role="status"></p></details><label for="format">Export format</label><select id="format"><option value="pptx" selected>Landscape PowerPoint (.pptx)</option><option value="webm">Landscape slide video (.webm)</option><option value="docx">Word document (.docx)</option><option value="print">Print / Save as PDF</option><option value="html">HTML</option><option value="md">Markdown</option><option value="txt">Plain text</option></select><label for="orientation">Page orientation</label><select id="orientation"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select><button id="download">Export document</button><details><summary>Generation usage</summary><p id="usageSummary"></p><table id="usageTable" hidden><thead><tr><th>Generated</th><th>Section</th><th>Input tokens</th><th>Output tokens</th></tr></thead><tbody id="usageRows"></tbody></table></details><details><summary>Saved revisions</summary><button id="snapshot">Save revision on this computer</button><label for="revisions">Revision history</label><select id="revisions"></select><button id="finalize" hidden>Mark selected revision final</button><button id="restore" disabled>Open as new document</button><div id="sharing" hidden><label for="recipient">Share selected revision with account</label><input id="recipient" autocomplete="off"><button id="shareRevision">Send a copy</button></div></details><details id="reviewPanel" hidden><summary>Review centre</summary><div id="submitReview" hidden><label for="reviewer">Reviewer username</label><input id="reviewer"><button id="submitForReview">Submit selected saved revision</button></div><button id="refreshReviews">Refresh reviews</button><label for="reviewList">Submitted revisions</label><select id="reviewList"></select><pre style="white-space:pre-wrap;overflow-wrap:anywhere" id="reviewPreview"></pre><div id="reviewDecision" hidden><label for="reviewNote">Reviewer comments</label><textarea id="reviewNote"></textarea><button id="approve">Approve revision</button><button id="requestChanges">Request changes</button></div></details><p id="status" role="status"></p></section></main>
+Practice questions</textarea><label for="section">Section to generate</label><select id="section"></select><button id="generate">Generate section</button></section><section><h1>Document editor</h1><label for="draft">Editable Markdown</label><textarea id="draft"></textarea><details open id="aiMedia"><summary>AI presentations and video</summary><button id="aiDeck">Create slides with Claude</button><button id="aiFilm">Create video from slides with Claude</button><details id="mediaEditor"><summary>Edit saved slides and video</summary><label for="savedSlide">Slide</label><select id="savedSlide"></select><canvas id="slidePreview" aria-label="Saved slide preview" width="1280" height="720" style="width:100%;height:auto"></canvas><label for="slideHeadline">Headline</label><input id="slideHeadline" maxlength="200"><div id="slideItems"></div><div id="sceneFields"><label for="sceneCaption">Video caption</label><textarea id="sceneCaption" maxlength="220"></textarea><label for="sceneDuration">Scene duration (seconds)</label><input id="sceneDuration" type="number" min="4" max="15"></div><details id="revisePanel"><summary>Revise this content slide with Claude</summary><label for="slideInstruction">Requested change</label><textarea id="slideInstruction"></textarea><button id="undoAiSlide" hidden>Undo last AI slide change</button><button id="proposeSlide">Preview AI revision</button><div id="slideProposal" hidden><canvas id="candidatePreview" width="1280" height="720" aria-label="Proposed slide" style="width:100%;height:auto"></canvas><button id="acceptProposal">Apply proposal</button><button id="discardProposal">Discard</button></div></details><button id="applySlide">Save slide edits</button><button id="savedPpt">Download saved PowerPoint</button><button id="savedVideo">Record saved storyboard</button><p id="slideFeedback" role="status"></p></details><p id="mediaStatus" role="status"></p></details><label for="format">Export format</label><select id="format"><option value="pptx" selected>Landscape PowerPoint (.pptx)</option><option value="webm">Landscape slide video (.webm)</option><option value="docx">Word document (.docx)</option><option value="print">Print / Save as PDF</option><option value="html">HTML</option><option value="md">Markdown</option><option value="txt">Plain text</option></select><label for="orientation">Page orientation</label><select id="orientation"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select><button id="download">Export document</button><details><summary>Generation usage</summary><p id="usageSummary"></p><table id="usageTable" hidden><thead><tr><th>Generated</th><th>Section</th><th>Input tokens</th><th>Output tokens</th></tr></thead><tbody id="usageRows"></tbody></table></details><details><summary>Saved revisions</summary><button id="snapshot">Save revision on this computer</button><label for="revisions">Revision history</label><select id="revisions"></select><button id="finalize" hidden>Mark selected revision final</button><button id="restore" disabled>Open as new document</button><div id="sharing" hidden><label for="recipient">Share selected revision with account</label><input id="recipient" autocomplete="off"><button id="shareRevision">Send a copy</button></div></details><details id="reviewPanel" hidden><summary>Review centre</summary><div id="submitReview" hidden><label for="reviewer">Reviewer username</label><input id="reviewer"><button id="submitForReview">Submit selected saved revision</button></div><button id="refreshReviews">Refresh reviews</button><label for="reviewList">Submitted revisions</label><select id="reviewList"></select><pre style="white-space:pre-wrap;overflow-wrap:anywhere" id="reviewPreview"></pre><div id="reviewDecision" hidden><label for="reviewNote">Reviewer comments</label><textarea id="reviewNote"></textarea><button id="approve">Approve revision</button><button id="requestChanges">Request changes</button></div></details><p id="status" role="status"></p></section></main>
 <script>
 const field = id => document.getElementById(id);
 const ids = ['title','brief','reference','outline','draft'];
@@ -381,11 +381,7 @@ function pptxDocument(slides){
   files['[Content_Types].xml']='<Types xmlns="'+ns+'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'+types.join('')+'</Types>';
   return new Blob([zip(files)],{type:'application/vnd.openxmlformats-officedocument.presentationml.presentation'});
 }
-async function slideVideo(slides){
-  const canvas=document.createElement('canvas');canvas.width=1280;canvas.height=720;
-  if(!canvas.captureStream || !window.MediaRecorder || !MediaRecorder.isTypeSupported('video/webm'))throw Error('Video export requires a browser with WebM recording support.');
-  const ctx=canvas.getContext('2d'), stream=canvas.captureStream(15), chunks=[];
-  function draw(slide,i){
+function drawSlide(ctx,slide,i,total){
     ctx.fillStyle=slide.cover?'#173D38':'#F6F7F1';ctx.fillRect(0,0,1280,720);
     function wrap(text,x,y,width,maxHeight,size,color,bold){
       let rows;
@@ -409,8 +405,14 @@ async function slideVideo(slides){
     if(slide.caption){
       ctx.fillStyle='#102F29';ctx.fillRect(0,600,1280,120);
       wrap(slide.caption,68,610,1130,90,27,'#FFFFFF',false);
-    }else wrap((i+1)+' / '+slides.length,1130,653,112,44,18,slide.cover?'white':'#52746B',false);
+    }else wrap((i+1)+' / '+total,1130,653,112,44,18,slide.cover?'white':'#52746B',false);
   }
+
+async function slideVideo(slides){
+  const canvas=document.createElement('canvas');canvas.width=1280;canvas.height=720;
+  if(!canvas.captureStream || !window.MediaRecorder || !MediaRecorder.isTypeSupported('video/webm'))throw Error('Video export requires a browser with WebM recording support.');
+  const ctx=canvas.getContext('2d'), stream=canvas.captureStream(15), chunks=[];
+  const draw=(slide,i)=>drawSlide(ctx,slide,i,slides.length);
   try{
     const rec=new MediaRecorder(stream,{mimeType:'video/webm'});
     const done=new Promise((resolve,reject)=>{rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};rec.onstop=()=>resolve(new Blob(chunks,{type:'video/webm'}));rec.onerror=()=>reject(Error('Video recording failed.'));});
@@ -468,6 +470,8 @@ async function createMedia(video){
 function refreshMediaEditor(selected=0){
   const doc=docs.get(documentId), deck=doc?.aiSlides||[];
   field('mediaEditor').hidden=readOnly || !deck.length;
+  field('slideProposal').hidden=true;
+  field('acceptProposal').onclick=null;
   field('sceneFields').hidden=!doc?.storyboard;
   field('savedVideo').disabled=!doc?.storyboard;
   const picker=field('savedSlide');
@@ -475,6 +479,9 @@ function refreshMediaEditor(selected=0){
   if(!deck.length)return;
   picker.selectedIndex=Math.min(selected,deck.length-1);
   const i=picker.selectedIndex, slide=deck[i];
+  drawSlide(field('slidePreview').getContext('2d'),slide,i,deck.length);
+  field('revisePanel').hidden=!!slide.cover;
+  field('undoAiSlide').hidden=doc.slideUndo?.index!==i||JSON.stringify(slide)!==doc.slideUndo.after;
   field('slideHeadline').value=slide.title;
   const rows=field('slideItems');rows.replaceChildren();
   function input(label,value,max){
@@ -486,6 +493,43 @@ function refreshMediaEditor(selected=0){
   const scene=doc.storyboard?.[i];field('sceneCaption').value=scene?.caption||'';field('sceneDuration').value=scene?.seconds||6;
   field('slideFeedback').textContent='';
 }
+field('undoAiSlide').onclick=()=>{
+  const doc=docs.get(documentId),undo=doc.slideUndo,i=field('savedSlide').selectedIndex;
+  if(!undo||i!==undo.index||JSON.stringify(doc.aiSlides[i])!==undo.after)return;
+  doc.aiSlides[i]=undo.before;delete doc.slideUndo;persist('doc/'+documentId,doc);refreshMediaEditor(i);
+};
+field('discardProposal').onclick=()=>{field('slideProposal').hidden=true;field('acceptProposal').onclick=null;};
+field('proposeSlide').onclick=async()=>{
+  const id=documentId, doc=docs.get(id), deck=doc.aiSlides, i=field('savedSlide').selectedIndex, slide=deck[i];
+  const note=field('slideFeedback'), instruction=field('slideInstruction').value.trim();
+  if(!instruction){note.textContent='Describe the change first.';return;}
+  const snapshot=()=>JSON.stringify([deck[i],field('slideHeadline').value,...[...field('slideItems').querySelectorAll('textarea')].map(el=>el.value)]);
+  const before=snapshot(),current=()=>documentId===id&&doc.aiSlides===deck&&field('savedSlide').selectedIndex===i&&snapshot()===before;
+  const button=field('proposeSlide');button.disabled=true;field('discardProposal').click();
+  note.textContent='Requesting a proposed revision…';
+  try{
+    const result=await revisionRequest('/generate/slide-revision',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slide,instruction,reference:field('reference').value})});
+    const input=result.usage?.input_tokens, output=result.usage?.output_tokens;
+    if(Number.isSafeInteger(input)&&Number.isSafeInteger(output)){
+      (doc.usage??=[]).push({section:'Revise slide '+(i+1),time:new Date().toISOString(),input,output});
+      persist('doc/'+id,doc);if(documentId===id)showUsage(doc.usage);
+    }
+    if(!current())return;
+    const proposal=JSON.parse(result.text.trim().replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,''));
+    if(!validText(proposal.title,160)||!['insight','comparison','process'].includes(proposal.layout)||!Array.isArray(proposal.items)||proposal.items.length<2||proposal.items.length>3||!proposal.items.every(p=>p&&validText(p.label,90)&&validText(p.detail,220)))throw Error('Claude returned an invalid slide. The saved slide is unchanged.');
+    const updated={title:proposal.title,layout:proposal.layout,items:proposal.items,lines:proposal.items.map(p=>p.label+' — '+p.detail)};
+    drawSlide(field('candidatePreview').getContext('2d'),updated,i,deck.length);
+    field('slideProposal').hidden=false;note.textContent='Compare the proposed slide with the saved preview.';
+    field('acceptProposal').onclick=()=>{
+      if(!current()){note.textContent='Slide changed. Request a fresh proposal.';return;}
+      doc.slideUndo={index:i,before:slide,after:JSON.stringify(updated)};
+      deck[i]=updated;persist('doc/'+id,doc);refreshMediaEditor(i);
+      note.textContent=doc.storyboard?'Slide updated. Review the existing video caption.':'Slide updated.';
+    };
+  }catch(error){if(documentId===id)note.textContent=error.message;}
+  finally{button.disabled=false;}
+};
+
 field('savedSlide').onchange=()=>refreshMediaEditor(field('savedSlide').selectedIndex);
 field('applySlide').onclick=()=>{
   const doc=docs.get(documentId),i=field('savedSlide').selectedIndex,slide=doc.aiSlides[i],title=field('slideHeadline').value.trim();
