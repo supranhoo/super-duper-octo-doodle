@@ -1,7 +1,6 @@
 """Run with Python Playwright, installed Chromium, and ffprobe on PATH."""
 import json
 import os
-import shutil
 import subprocess
 import tempfile
 from pathlib import Path
@@ -54,7 +53,9 @@ def run(browser, folder, title, points):
 
 if __name__ == "__main__":
     with sync_playwright() as pw, tempfile.TemporaryDirectory() as scratch:
-        browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or shutil.which("chromium"), args=["--no-sandbox"])
+        browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH"), args=["--no-sandbox"])
+        output = Path(os.environ.get("MEDIA_ACCEPTANCE_OUTPUT", scratch))
+        output.mkdir(parents=True, exist_ok=True)
         for title, pairs in [("Trainee induction", [("Arrival","Collect your badge"),("Orientation","Meet your trainer")]),("Calibration KPI", [("On time","48 of 50 records"),("Completion","96 percent")])]:
-            run(browser, Path(scratch), title, [{"label":a,"detail":b} for a,b in pairs])
+            run(browser, output, title, [{"label":a,"detail":b} for a,b in pairs])
         browser.close()
