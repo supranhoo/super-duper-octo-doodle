@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Optra360 AI Studio</title>
 <style>*{box-sizing:border-box}body{margin:0;background:#f4f5f1;color:#20392f;font:16px/1.5 system-ui}header{padding:18px 5%;background:#183c32;color:white}main{max-width:1120px;margin:32px auto;padding:0 20px;display:grid;grid-template-columns:minmax(270px,1fr) 2fr;gap:24px}section{background:white;border:1px solid #d3dcd6;border-radius:12px;padding:24px}h1,h2{margin:0 0 18px}label{display:block;font-weight:600;margin:14px 0 5px}textarea,select,input{width:100%;padding:10px;border:1px solid #8c9f96;border-radius:6px;font:inherit}button{background:#235947;color:white;padding:10px 15px;margin:12px 5px 0 0;border:0;border-radius:6px;font:inherit;cursor:pointer}button:disabled{opacity:.55}#draft{min-height:380px}@media(max-width:740px){main{grid-template-columns:1fr}}</style>
-<header><strong>Optra360 AI Studio</strong></header><main><section><details id="claudeSettings" hidden><summary>Claude settings</summary><label for="claudeModel">Claude model ID</label><input id="claudeModel"><label for="claudeKey">New API key</label><input id="claudeKey" type="password" autocomplete="off" placeholder="Leave blank to keep current key"><button id="loadModels">Load available models</button><select id="modelChoices" aria-label="Available Claude models" hidden></select><button id="saveClaude">Test and save</button><p id="claudeMessage" role="status"></p></details><h2>Projects</h2><label for="project">Current project</label><select id="project"></select><button id="addProject">New project</button><button id="renameProject">Rename project</button><button id="archiveProject">Archive project</button><label for="document">Document</label><select id="document"></select><label for="template">New document template</label><select id="template"><option value="presentation">Landscape presentation · worked example</option><option value="">Blank document</option><option value="training">PMS training module</option><option value="scorecard">KRA and KPI scorecard</option><option value="workbook">Class 3 Olympiad workbook</option></select><button id="addDocument">New document</button><h2 style="margin-top:24px">Document brief</h2><label for="title">Document title</label><input id="title" value="Training module"><label for="brief">Purpose and audience</label><textarea id="brief" rows="4"></textarea><label for="referenceFile">Import a reference</label><input type="file" id="referenceFile" accept=".pdf,.docx,.txt"><small>PDF, DOCX or UTF-8 text · up to 8 MB</small><label for="reference">Reference text</label><textarea id="reference" rows="6"></textarea><label for="outline">Outline · one heading per line</label><textarea id="outline" rows="5">Learning objectives
+<header><strong>Optra360 AI Studio</strong></header><main><section><details id="claudeSettings" hidden><summary>Claude settings</summary><label for="claudeModel">Claude model ID</label><input id="claudeModel"><label for="claudeKey">New API key</label><input id="claudeKey" type="password" autocomplete="off" placeholder="Leave blank to keep current key"><button id="loadModels">Load available models</button><select id="modelChoices" aria-label="Available Claude models" hidden></select><button id="saveClaude">Test and save</button><p id="claudeMessage" role="status"></p></details><h2>Projects</h2><label for="project">Current project</label><select id="project"></select><button id="addProject">New project</button><button id="renameProject">Rename project</button><button id="archiveProject">Archive project</button><label for="document">Document</label><select id="document"></select><label for="template">New document template</label><select id="template"><option value="presentation">Landscape presentation · worked example</option><option value="">Blank document</option><option value="training">PMS training module</option><option value="scorecard">KRA and KPI scorecard</option><option value="workbook">Class 3 Olympiad workbook</option></select><button id="addDocument">New document</button><h2 style="margin-top:24px">Document brief</h2><label for="title">Document title</label><input id="title" value="Training module"><label for="brief">Purpose and audience</label><textarea id="brief" rows="4"></textarea><label for="referenceFile">Import a reference</label><input type="file" id="referenceFile" accept=".pdf,.docx,.txt"><small>PDF, DOCX or UTF-8 text · up to 8 MB</small><label for="reference">Reference text</label><textarea id="reference" rows="6"></textarea><details id="projectSources"><summary>Project reference library</summary><button id="keepSource">Save current reference</button><label for="librarySource">Saved reference</label><select id="librarySource"></select><button id="attachSource">Append to document</button><p id="sourceMessage" role="status"></p></details><label for="outline">Outline · one heading per line</label><textarea id="outline" rows="5">Learning objectives
 Worked example
 Practice questions</textarea><label for="section">Section to generate</label><select id="section"></select><button id="generate">Generate section</button></section><section><h1>Document editor</h1><label for="draft">Editable Markdown</label><textarea id="draft"></textarea><details open id="aiMedia"><summary>AI presentations and video</summary><button id="aiDeck">Create slides with Claude</button><button id="aiFilm">Create video from slides with Claude</button><details id="mediaEditor"><summary>Edit saved slides and video</summary><label for="savedSlide">Slide</label><select id="savedSlide"></select><canvas id="slidePreview" aria-label="Saved slide preview" width="1280" height="720" style="width:100%;height:auto"></canvas><label for="slideHeadline">Headline</label><input id="slideHeadline" maxlength="200"><div id="slideItems"></div><div id="sceneFields"><label for="sceneCaption">Video caption</label><textarea id="sceneCaption" maxlength="220"></textarea><label for="sceneDuration">Scene duration (seconds)</label><input id="sceneDuration" type="number" min="4" max="15"></div><details id="revisePanel"><summary>Revise this content slide with Claude</summary><label for="slideInstruction">Requested change</label><textarea id="slideInstruction"></textarea><button id="undoAiSlide" hidden>Undo last AI slide change</button><button id="proposeSlide">Preview AI revision</button><div id="slideProposal" hidden><canvas id="candidatePreview" width="1280" height="720" aria-label="Proposed slide" style="width:100%;height:auto"></canvas><button id="acceptProposal">Apply proposal</button><button id="discardProposal">Discard</button></div></details><button id="applySlide">Save slide edits</button><button id="savedPpt">Download saved PowerPoint</button><button id="savedVideo">Record saved storyboard</button><p id="slideFeedback" role="status"></p></details><p id="mediaStatus" role="status"></p></details><label for="format">Export format</label><select id="format"><option value="pptx" selected>Landscape PowerPoint (.pptx)</option><option value="webm">Landscape slide video (.webm)</option><option value="docx">Word document (.docx)</option><option value="print">Print / Save as PDF</option><option value="html">HTML</option><option value="md">Markdown</option><option value="txt">Plain text</option></select><label for="orientation">Page orientation</label><select id="orientation"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select><button id="download">Export document</button><details><summary>Generation usage</summary><p id="usageSummary"></p><table id="usageTable" hidden><thead><tr><th>Generated</th><th>Section</th><th>Input tokens</th><th>Output tokens</th></tr></thead><tbody id="usageRows"></tbody></table></details><details><summary>Saved revisions</summary><button id="snapshot">Save revision on this computer</button><label for="revisions">Revision history</label><select id="revisions"></select><button id="finalize" hidden>Mark selected revision final</button><button id="restore" disabled>Open as new document</button><div id="sharing" hidden><label for="recipient">Share selected revision with account</label><input id="recipient" autocomplete="off"><button id="shareRevision">Send a copy</button></div></details><details id="reviewPanel" hidden><summary>Review centre</summary><div id="submitReview" hidden><label for="reviewer">Reviewer username</label><input id="reviewer"><button id="submitForReview">Submit selected saved revision</button></div><button id="refreshReviews">Refresh reviews</button><label for="reviewList">Submitted revisions</label><select id="reviewList"></select><pre style="white-space:pre-wrap;overflow-wrap:anywhere" id="reviewPreview"></pre><div id="reviewDecision" hidden><label for="reviewNote">Reviewer comments</label><textarea id="reviewNote"></textarea><button id="approve">Approve revision</button><button id="requestChanges">Request changes</button></div></details><p id="status" role="status"></p></section></main>
 <script>
@@ -16,6 +16,7 @@ let projectId;
 let documentId;
 const projects = new Map();
 const archivedProjects = new Set();
+const sources = new Map();
 const docs = new Map();
 function persist(key, value) {
   try { localStorage.setItem(prefix + key, JSON.stringify(value)); return true; }
@@ -109,6 +110,7 @@ function display() {
   refreshOutline();
   showUsage(docs.get(documentId).usage);
   refreshMediaEditor();
+  displaySources();
 }
 try {
   for (const key of Object.keys(localStorage).filter(key => key.startsWith(prefix))) {
@@ -117,6 +119,7 @@ try {
     if (kind === 'project') projects.set(id,value);
     if (kind === 'archived' && value===true) archivedProjects.add(id);
     if (kind === 'doc') docs.set(id,value);
+    if (kind === 'source' && value && typeof value.text==='string') sources.set(id,value);
   }
 } catch { field('status').textContent = 'Some saved items could not be opened.'; }
 if (!projects.size) {
@@ -132,6 +135,33 @@ if (!projects.size) {
 display();
 field('project').onchange = event => { projectId = event.target.value; display(); };
 field('document').onchange = event => { documentId = event.target.value; display(); };
+function displaySources(){
+  const select=field('librarySource');
+  select.replaceChildren(...[...sources].filter(([,source])=>source.projectId===projectId)
+    .map(([id,source])=>new Option(source.name,id)));
+  field('projectSources').hidden=readOnly;
+  field('attachSource').disabled=!select.options.length;
+  field('sourceMessage').textContent='';
+}
+field('keepSource').onclick=()=>{
+  const text=field('reference').value.trim();
+  if(readOnly||!text){field('sourceMessage').textContent='Add reference text first.';return;}
+  const name=prompt('Name this reference version')?.trim();
+  if(!name)return;
+  const id=crypto.randomUUID(), source={projectId,name,text};
+  if(!persist('source/'+id,source))return;
+  sources.set(id,source);displaySources();field('librarySource').value=id;
+  field('sourceMessage').textContent='Reference version saved to this project.';
+};
+field('attachSource').onclick=()=>{
+  const source=sources.get(field('librarySource').value);
+  if(readOnly||!source||source.projectId!==projectId)return;
+  const text=[field('reference').value.trim(),'Source: '+source.name+'\n'+source.text].filter(Boolean).join('\n\n');
+  if(new TextEncoder().encode(text).length>80000){field('sourceMessage').textContent='Combined reference exceeds 80 KB.';return;}
+  field('reference').value=text;save();
+  field('sourceMessage').textContent='Reference appended to this draft.';
+};
+
 field('renameProject').onclick=()=>{
   if(readOnly||field('project').disabled)return;
   const name=prompt('Project name',projects.get(projectId))?.trim();
