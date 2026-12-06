@@ -1,0 +1,33 @@
+name: Presentation and video acceptance
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - index.html
+      - tests/media_acceptance.py
+      - .github/workflows/media-acceptance.yml
+permissions:
+  contents: read
+jobs:
+  export-and-play:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install playwright==1.56.0
+      - run: python -m playwright install --with-deps chromium
+      - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
+      - name: Export and play both synthetic fixtures
+        run: python tests/media_acceptance.py
+        env:
+          MEDIA_ACCEPTANCE_OUTPUT: ${{ runner.temp }}/studio-exports
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: synthetic-studio-exports
+          path: ${{ runner.temp }}/studio-exports
+          if-no-files-found: ignore
+          retention-days: 7
