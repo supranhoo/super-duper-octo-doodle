@@ -63,6 +63,22 @@ def run(browser, folder, title, points):
         assert list(notes.itertext()) == [note, "Pause for questions."]
         assert b"notesSlide2.xml" in archive.read("ppt/slides/_rels/slide2.xml.rels")
         assert "ppt/notesSlides/notesSlide1.xml" not in archive.namelist()
+    with page.expect_download() as handout:
+        page.locator("#trainerHandout").click()
+    handout_path = folder / (title + " - Trainer handout.html")
+    handout.value.save_as(handout_path)
+    preview = browser.new_page()
+    preview.goto(handout_path.resolve().as_uri())
+    assert preview.locator("section").count() == 2
+    assert preview.locator("img").evaluate_all("(imgs) => imgs.every(img => img.naturalWidth === 1280)")
+    assert note in preview.locator("section").nth(1).inner_text()
+    assert all(point["detail"] in preview.locator("section").nth(1).inner_text() for point in points)
+    printed = folder / (title + " - Trainer handout.pdf")
+    preview.pdf(path=str(printed), prefer_css_page_size=True)
+    details = subprocess.check_output(["pdfinfo", str(printed)], text=True)
+    assert any(line.split() == ["Pages:", "2"] for line in details.splitlines())
+    assert "Pause for questions." in subprocess.check_output(["pdftotext", str(printed), "-"], text=True)
+    preview.close()
     narrated = title == "Trainee induction"
     if narrated:
         tone = subprocess.check_output(["ffmpeg", "-v", "error", "-f", "lavfi", "-i",
