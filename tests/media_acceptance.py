@@ -48,6 +48,19 @@ def run(browser, folder, title, points):
     }""")
     assert played[:2] == [1280,720] and played[2] >= 7.5, played
     print("Chromium played through ended:", played, flush=True)
+    page.locator("#savedVideoFormat").select_option("mp4")
+    with page.expect_download(timeout=30000) as export:
+        page.locator("#savedVideo").click()
+    mp4 = folder / (title + ".mp4")
+    assert export.value.suggested_filename.endswith(".mp4")
+    export.value.save_as(mp4)
+    info = json.loads(subprocess.check_output([
+        "ffprobe", "-v", "error", "-show_format", "-show_streams", "-of", "json", str(mp4)
+    ]))
+    assert "mp4" in info["format"]["format_name"].split(",")
+    assert (info["streams"][0]["width"], info["streams"][0]["height"]) == (1280, 720)
+    assert 7.5 <= float(info["format"]["duration"]) <= 10
+    subprocess.run(["ffmpeg", "-v", "error", "-xerror", "-i", str(mp4), "-f", "null", "-"], check=True)
     page.close()
 
 
