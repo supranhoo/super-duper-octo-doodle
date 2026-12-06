@@ -50,6 +50,12 @@ def run(browser, folder, title, points):
     print("Chromium played through ended:", played, flush=True)
     page.locator("#mediaEditor > summary").click()
     page.locator("#savedVideoFormat").select_option("mp4")
+    narrated = title == "Trainee induction"
+    if narrated:
+        tone = subprocess.check_output(["ffmpeg", "-v", "error", "-f", "lavfi", "-i",
+            "sine=frequency=440:duration=2", "-f", "wav", "pipe:1"])
+        page.locator("#voiceTrack").set_input_files({"name":"synthetic.wav","mimeType":"audio/wav","buffer":tone})
+        page.locator("#voiceGain").fill("60")
     with page.expect_download(timeout=30000) as export:
         page.locator("#savedVideo").click()
     mp4 = folder / (title + ".mp4")
@@ -59,7 +65,15 @@ def run(browser, folder, title, points):
         "ffprobe", "-v", "error", "-show_format", "-show_streams", "-of", "json", str(mp4)
     ]))
     assert "mp4" in info["format"]["format_name"].split(",")
-    assert (info["streams"][0]["width"], info["streams"][0]["height"]) == (1280, 720)
+    video = next(stream for stream in info["streams"] if stream["codec_type"] == "video")
+    assert (video["width"], video["height"]) == (1280, 720)
+    assert any(stream["codec_type"] == "audio" for stream in info["streams"]) == narrated
+    if narrated:
+        import array
+        samples = array.array("h", subprocess.check_output(["ffmpeg", "-v", "error", "-i", str(mp4),
+            "-map", "0:a:0", "-ac", "1", "-ar", "8000", "-f", "s16le", "-"]))
+        assert max(samples[:16000]) > 500
+        assert max(map(abs, samples[24000:32000])) < 100
     assert 7.5 <= float(info["format"]["duration"]) <= 10
     subprocess.run(["ffmpeg", "-v", "error", "-xerror", "-i", str(mp4), "-f", "null", "-"], check=True)
     page.close()
