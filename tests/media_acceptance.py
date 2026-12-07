@@ -68,6 +68,8 @@ def run(browser, folder, title, points):
     page.locator("#mediaEditor > summary").click()
     page.locator("#savedVideoFormat").select_option("mp4")
     page.locator("#savedSlide").select_option(index=1)
+    if title == "Trainee induction":
+        page.locator("#slideLayout").select_option("timeline")
     page.locator("#sceneTransition").select_option("fade")
     page.locator("#slideSource").fill("Training example, page 1")
     page.locator("#slideQuote").fill("A passage absent from the reference")
@@ -94,6 +96,13 @@ def run(browser, folder, title, points):
     annotated.value.save_as(pptx)
     from xml.etree import ElementTree
     with ZipFile(pptx) as archive:
+        if title == "Trainee induction":
+            slide_xml = ElementTree.fromstring(archive.read("ppt/slides/slide2.xml"))
+            ns = {"p":"http://schemas.openxmlformats.org/presentationml/2006/main",
+                  "a":"http://schemas.openxmlformats.org/drawingml/2006/main"}
+            shapes = slide_xml.findall(".//p:sp", ns)
+            assert any(shape.find(".//a:srgbClr[@val='81A99A']", ns) is not None and
+                       shape.find(".//a:ext[@cx='10820400'][@cy='57150']", ns) is not None for shape in shapes)
         notes = ElementTree.fromstring(archive.read("ppt/notesSlides/notesSlide2.xml"))
         assert list(notes.itertext()) == [note, "Pause for questions.", "Source: Training example, page 1", passage]
         assert b"notesSlide2.xml" in archive.read("ppt/slides/_rels/slide2.xml.rels")
@@ -130,6 +139,7 @@ def run(browser, folder, title, points):
     recovered.wait_for_function("document.getElementById('document').options.length === 2")
     recovered.locator("#mediaEditor > summary").click()
     recovered.locator("#savedSlide").select_option(index=1)
+    assert recovered.locator("#slideLayout").input_value() == ("timeline" if title == "Trainee induction" else "comparison")
     assert recovered.locator("#speakerNotes").input_value().startswith(note)
     assert recovered.locator("#sceneTransition").input_value() == "fade"
     with recovered.expect_download() as restored:
