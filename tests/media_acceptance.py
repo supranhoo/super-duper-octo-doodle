@@ -15,10 +15,13 @@ def run(browser, folder, title, points):
         body=Path("index.html").read_text(encoding="utf-8"), content_type="text/html"
     ) if route.request.url.endswith("/") else route.fulfill(json=[]))
     slide = {"title": title, "layout": "comparison", "items": points}
+    deck_requests = []
     def generation(route):
         video = route.request.url.endswith("/video")
         if video:
             assert len(route.request.post_data_json["slides"]) == 2
+        else:
+            deck_requests.append(route.request.post_data_json)
         plan = {"scenes": [{"index": i, "seconds": 4, "caption": f"{title} scene {i+1}"} for i in range(2)]} if video else {"title": title, "slides": [slide]}
         route.fulfill(json={"text": json.dumps(plan), "usage": {"input_tokens": 10, "output_tokens": 20}})
     page.route("**/generate/*", generation)
@@ -26,8 +29,20 @@ def run(browser, folder, title, points):
     passage = points[0]["detail"]
     page.locator("#reference").fill(passage)
     page.locator("#brief").fill(title)
+    if title == "Calibration KPI":
+        page.locator("#outline").fill("")
+        page.locator("#outlineDeck").click()
+        assert "at least one heading" in page.locator("#mediaStatus").inner_text()
+        assert not deck_requests
+        page.locator("#outline").fill("Total records\nRemoved topic\nCompletion")
+        page.locator("#outline").fill("Completion\nTotal records")
     with page.expect_download() as deck:
-        page.locator("#aiDeck").click()
+        page.locator("#outlineDeck" if title == "Calibration KPI" else "#aiDeck").click()
+    assert len(deck_requests) == 1
+    if title == "Calibration KPI":
+        assert deck_requests[0]["brief"].endswith("1. Completion\n2. Total records")
+        assert "Removed topic" not in deck_requests[0]["brief"]
+        assert page.locator("#brief").input_value() == title
     pptx = folder / (title + ".pptx")
     deck.value.save_as(pptx)
     with ZipFile(pptx) as archive:
