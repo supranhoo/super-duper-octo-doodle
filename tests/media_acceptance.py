@@ -80,6 +80,31 @@ def run(browser, folder, title, points):
     assert any(line.split() == ["Pages:", "2"] for line in details.splitlines())
     assert "Pause for questions." in subprocess.check_output(["pdftotext", str(printed), "-"], text=True)
     preview.close()
+    page.locator("#draftTransfer > summary").click()
+    with page.expect_download() as backup:
+        page.locator("#backupDraft").click()
+    backup_path = folder / (title + ".json")
+    backup.value.save_as(backup_path)
+    recovered = browser.new_page(accept_downloads=True)
+    recovered.route("http://localhost/**", lambda route: route.fulfill(
+        body=Path("index.html").read_text(encoding="utf-8"), content_type="text/html"
+    ) if route.request.url.endswith("/") else route.fulfill(json=[]))
+    recovered.goto("http://localhost/")
+    recovered.locator("#draftTransfer > summary").click()
+    recovered.locator("#restoreDraft").set_input_files(backup_path)
+    recovered.wait_for_function("document.getElementById('document').options.length === 2")
+    recovered.locator("#mediaEditor > summary").click()
+    recovered.locator("#savedSlide").select_option(index=1)
+    assert recovered.locator("#speakerNotes").input_value().startswith(note)
+    assert recovered.locator("#sceneTransition").input_value() == "fade"
+    with recovered.expect_download() as restored:
+        recovered.locator("#savedPpt").click()
+    with ZipFile(restored.value.path()) as actual, ZipFile(pptx) as expected:
+        assert set(actual.namelist()) == set(expected.namelist())
+        assert all(actual.read(name) == expected.read(name) for name in expected.namelist())
+    page.close()
+    page = recovered
+    page.locator("#savedVideoFormat").select_option("mp4")
     narrated = title == "Trainee induction"
     if narrated:
         tone = subprocess.check_output(["ffmpeg", "-v", "error", "-f", "lavfi", "-i",
