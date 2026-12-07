@@ -20,6 +20,7 @@ const projects = new Map();
 const archivedProjects = new Set();
 const sources = new Map();
 const brands=new Map();
+const logoCanvases=new Map();
 const docs = new Map();
 function persist(key, value) {
   try { localStorage.setItem(prefix + key, JSON.stringify(value)); return true; }
@@ -364,7 +365,6 @@ function presentationSlides(title,draft){
   }
   flush();return slides;
 }
-const logoCanvases=new Map();
 function logoCanvas(pixels){
   if(typeof pixels!=='string'||pixels.length!==12288||!/^[A-Za-z0-9+/]+$/.test(pixels))return null;
   if(logoCanvases.has(pixels))return logoCanvases.get(pixels);
