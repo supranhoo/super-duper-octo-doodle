@@ -665,7 +665,7 @@ async function createMedia(video,useOutline=false){
     let plan;
     try{plan=JSON.parse(result.text.trim().replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,''));}catch{throw Error('Claude returned an incomplete plan. See Generation usage before retrying.');}
     if(!video){
-      if(!validText(plan.title,200)||!Array.isArray(plan.slides)||plan.slides.length<1||plan.slides.length>12||!plan.slides.every(s=>validText(s.title,160)&&['insight','comparison','process'].includes(s.layout)&&Array.isArray(s.items)&&s.items.length>=2&&s.items.length<=3&&s.items.every(p=>validText(p.label,90)&&validText(p.detail,220))))throw Error('The slide plan could not be rendered. See Generation usage before retrying.');
+      if(!validText(plan.title,200)||!Array.isArray(plan.slides)||plan.slides.length<1||plan.slides.length>12||!plan.slides.every(s=>validText(s.title,160)&&['insight','comparison','process','timeline','action'].includes(s.layout)&&Array.isArray(s.items)&&s.items.length>=2&&s.items.length<=3&&s.items.every(p=>validText(p.label,90)&&validText(p.detail,220))))throw Error('The slide plan could not be rendered. See Generation usage before retrying.');
       const deck=[{title:plan.title,cover:true,lines:[]},...plan.slides.map(s=>({title:s.title,layout:s.layout,items:s.items,lines:s.items.map(p=>p.label+' — '+p.detail)}))];
       const blob=pptxDocument(deck);saveGeneratedMedia(id,doc,deck,null);mediaDownload(blob,plan.title,'pptx');refreshMediaEditor();
       status.textContent=deck.length+' editable slides downloaded. Video will use this saved deck.';
@@ -760,7 +760,7 @@ field('proposeSlide').onclick=async()=>{
     }
     if(!current())return;
     const proposal=JSON.parse(result.text.trim().replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,''));
-    if(!validText(proposal.title,160)||!['insight','comparison','process'].includes(proposal.layout)||!Array.isArray(proposal.items)||proposal.items.length<2||proposal.items.length>3||!proposal.items.every(p=>p&&validText(p.label,90)&&validText(p.detail,220)))throw Error('Claude returned an invalid slide. The saved slide is unchanged.');
+    if(!validText(proposal.title,160)||!['insight','comparison','process','timeline','action'].includes(proposal.layout)||!Array.isArray(proposal.items)||proposal.items.length<2||proposal.items.length>3||!proposal.items.every(p=>p&&validText(p.label,90)&&validText(p.detail,220)))throw Error('Claude returned an invalid slide. The saved slide is unchanged.');
     const updated={...slide,title:proposal.title,layout:proposal.layout,items:proposal.items,lines:proposal.items.map(p=>p.label+' — '+p.detail)};
     drawSlide(field('candidatePreview').getContext('2d'),updated,i,deck.length);
     field('slideProposal').hidden=false;note.textContent='Compare the proposed slide with the saved preview.';
