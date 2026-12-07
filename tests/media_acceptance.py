@@ -79,7 +79,7 @@ def run(browser, folder, title, points):
     page.locator("#brandPanel > summary").click()
     page.locator("#profileName").fill(title)
     font = "Georgia" if title == "Trainee induction" else "Times New Roman"
-    profile_layout = "process" if title == "Trainee induction" else ""
+    profile_layout = "process" if title == "Trainee induction" else "action"
     page.locator("#profileLayout").select_option(profile_layout)
     page.locator("#profileFont").select_option(font)
     page.locator("#profileColor").fill(accent)
@@ -187,7 +187,7 @@ def run(browser, folder, title, points):
         assert recovered.locator("#" + key).input_value() == value
     recovered.locator("#mediaEditor > summary").click()
     recovered.locator("#savedSlide").select_option(index=1)
-    assert recovered.locator("#slideLayout").input_value() == ("timeline" if title == "Trainee induction" else "comparison")
+    assert recovered.locator("#slideLayout").input_value() == ("timeline" if title == "Trainee induction" else "action")
     assert recovered.locator("#sceneNarration").input_value() == narration
     with recovered.expect_download() as subtitles:
         recovered.locator("#downloadCaptions").click()
