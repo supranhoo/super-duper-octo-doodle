@@ -29,6 +29,12 @@ def run(browser, folder, title, points):
     passage = points[0]["detail"]
     page.locator("#reference").fill(passage)
     page.locator("#brief").fill(title)
+    requirements = {"audience": "New supervisors", "objective": "Explain the example", "language": "English",
+                    "depth": "Introductory", "targetLength": "Two slides", "brandDirection": "Neutral green",
+                    "sourcePolicy": "Use the supplied excerpt only"}
+    page.locator("#deckBrief > summary").click()
+    for key, value in requirements.items():
+        page.locator("#" + key).fill(value)
     if title == "Calibration KPI":
         page.locator("#outline").fill("")
         page.locator("#outlineDeck").click()
@@ -39,6 +45,7 @@ def run(browser, folder, title, points):
     with page.expect_download() as deck:
         page.locator("#outlineDeck" if title == "Calibration KPI" else "#aiDeck").click()
     assert len(deck_requests) == 1
+    assert all(value in deck_requests[0]["brief"] for value in requirements.values())
     if title == "Calibration KPI":
         assert deck_requests[0]["brief"].endswith("1. Completion\n2. Total records")
         assert "Removed topic" not in deck_requests[0]["brief"]
@@ -145,6 +152,8 @@ def run(browser, folder, title, points):
     recovered.locator("#draftTransfer > summary").click()
     recovered.locator("#restoreDraft").set_input_files(backup_path)
     recovered.wait_for_function("document.getElementById('document').options.length === 2")
+    for key, value in requirements.items():
+        assert recovered.locator("#" + key).input_value() == value
     recovered.locator("#mediaEditor > summary").click()
     recovered.locator("#savedSlide").select_option(index=1)
     assert recovered.locator("#slideLayout").input_value() == ("timeline" if title == "Trainee induction" else "comparison")
