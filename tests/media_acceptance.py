@@ -189,6 +189,15 @@ def run(browser, folder, title, points):
     recovered.locator("#savedSlide").select_option(index=1)
     assert recovered.locator("#slideLayout").input_value() == ("timeline" if title == "Trainee induction" else "comparison")
     assert recovered.locator("#sceneNarration").input_value() == narration
+    with recovered.expect_download() as subtitles:
+        recovered.locator("#downloadCaptions").click()
+    subtitle_path = folder / (title + ".vtt")
+    subtitles.value.save_as(subtitle_path)
+    packets = json.loads(subprocess.check_output([
+        "ffprobe", "-v", "error", "-select_streams", "s:0", "-show_packets",
+        "-show_entries", "packet=pts_time,duration_time", "-of", "json", str(subtitle_path)
+    ]))["packets"]
+    assert [(float(p["pts_time"]), float(p["duration_time"])) for p in packets] == [(0, 4), (4, 4)]
     with recovered.expect_download() as script:
         recovered.locator("#downloadScript").click()
     script_path = folder / (title + " - Narration.txt")
