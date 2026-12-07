@@ -79,12 +79,20 @@ def run(browser, folder, title, points):
     page.locator("#brandPanel > summary").click()
     page.locator("#profileName").fill(title)
     font = "Georgia" if title == "Trainee induction" else "Times New Roman"
+    profile_layout = "process" if title == "Trainee induction" else ""
+    page.locator("#profileLayout").select_option(profile_layout)
     page.locator("#profileFont").select_option(font)
     page.locator("#profileColor").fill(accent)
     page.locator("#profileFooter").fill(footer)
     page.locator("#applyBrand").click()
     page.locator("#savedSlide").select_option(index=1)
     if title == "Trainee induction":
+        assert page.locator("#slideLayout").input_value() == "process"
+        with page.expect_download() as branded:
+            page.locator("#savedPpt").click()
+        with ZipFile(branded.value.path()) as archive:
+            assert b">01</a:t>" in archive.read("ppt/slides/slide2.xml")
+            assert b">01</a:t>" not in archive.read("ppt/slides/slide1.xml")
         page.locator("#slideLayout").select_option("timeline")
     page.locator("#sceneTransition").select_option("fade")
     pixel = "() => Array.from(document.getElementById('slidePreview').getContext('2d').getImageData(5,650,1,1).data).slice(0,3)"
@@ -177,6 +185,7 @@ def run(browser, folder, title, points):
     script.value.save_as(script_path)
     cues = script_path.read_text(encoding="utf-8")
     assert cues == f"0:00–0:04  {title}\n{title} scene 1\n\n0:04–0:08  {title}\n{narration}"
+    assert recovered.locator("#profileLayout").input_value() == profile_layout
     assert recovered.locator("#profileFont").input_value() == font
     assert font in recovered.locator("#slidePreview").evaluate("(c) => c.getContext(\u00272d\u0027).font")
     assert recovered.locator("#profileFooter").input_value() == footer
