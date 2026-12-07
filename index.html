@@ -673,7 +673,10 @@ function refreshMediaEditor(selected=0){
   field('slideProposal').hidden=true;
   field('acceptProposal').onclick=null;
   field('sceneFields').hidden=!doc?.storyboard;
-  field('savedVideo').disabled=!doc?.storyboard;
+  const hasScenes=Boolean(doc?.storyboard?.length);
+  field('savedVideo').disabled=!hasScenes;
+  field('downloadScript').disabled=!hasScenes;
+  field('downloadCaptions').disabled=!hasScenes;
   const picker=field('savedSlide');
   picker.replaceChildren(...deck.map((s,i)=>new Option((i+1)+'. '+s.title,i)));
   if(!deck.length)return;
