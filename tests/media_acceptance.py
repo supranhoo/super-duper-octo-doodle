@@ -23,6 +23,8 @@ def run(browser, folder, title, points):
         route.fulfill(json={"text": json.dumps(plan), "usage": {"input_tokens": 10, "output_tokens": 20}})
     page.route("**/generate/*", generation)
     page.goto("http://localhost/")
+    passage = points[0]["detail"]
+    page.locator("#reference").fill(passage)
     page.locator("#brief").fill(title)
     with page.expect_download() as deck:
         page.locator("#aiDeck").click()
@@ -52,6 +54,11 @@ def run(browser, folder, title, points):
     page.locator("#savedVideoFormat").select_option("mp4")
     page.locator("#savedSlide").select_option(index=1)
     page.locator("#sceneTransition").select_option("fade")
+    page.locator("#slideSource").fill("Training example, page 1")
+    page.locator("#slideQuote").fill("A passage absent from the reference")
+    page.locator("#applySlide").click()
+    assert "exact supporting passage" in page.locator("#slideFeedback").inner_text()
+    page.locator("#slideQuote").fill(passage)
     note = "Ask the group & discuss <evidence>."
     page.locator("#speakerNotes").fill(note + "\nPause for questions.")
     page.locator("#applySlide").click()
@@ -61,7 +68,7 @@ def run(browser, folder, title, points):
     from xml.etree import ElementTree
     with ZipFile(pptx) as archive:
         notes = ElementTree.fromstring(archive.read("ppt/notesSlides/notesSlide2.xml"))
-        assert list(notes.itertext()) == [note, "Pause for questions."]
+        assert list(notes.itertext()) == [note, "Pause for questions.", "Source: Training example, page 1", passage]
         assert b"notesSlide2.xml" in archive.read("ppt/slides/_rels/slide2.xml.rels")
         assert "ppt/notesSlides/notesSlide1.xml" not in archive.namelist()
     with page.expect_download() as handout:
@@ -72,6 +79,7 @@ def run(browser, folder, title, points):
     preview.goto(handout_path.resolve().as_uri())
     assert preview.locator("section").count() == 2
     assert preview.locator("img").evaluate_all("(imgs) => imgs.every(img => img.naturalWidth === 1280)")
+    assert "Training example, page 1" in preview.locator("section").nth(1).inner_text()
     assert note in preview.locator("section").nth(1).inner_text()
     assert all(point["detail"] in preview.locator("section").nth(1).inner_text() for point in points)
     printed = folder / (title + " - Trainer handout.pdf")
