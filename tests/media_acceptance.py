@@ -239,6 +239,15 @@ def run(browser, folder, title, points):
         assert max(map(abs, samples[24000:32000])) < 100
     assert 7.5 <= float(info["format"]["duration"]) <= 10
     subprocess.run(["ffmpeg", "-v", "error", "-xerror", "-i", str(mp4), "-f", "null", "-"], check=True)
+    # Check the synthetic magenta logo inside the encoded second scene.
+    logo_pixel = subprocess.check_output([
+        "ffmpeg", "-v", "error", "-i", str(mp4), "-ss", "5", "-frames:v", "1",
+        "-vf", "crop=4:4:1064:690,scale=1:1,format=rgb24", "-f", "rawvideo", "-"
+    ])
+    assert len(logo_pixel) == 3 and all(
+        abs(actual - expected) < 30
+        for actual, expected in zip(logo_pixel, (245, 17, 146))
+    ), logo_pixel
     # Sample the decoded second scene across its 600 ms entrance.
     def brightness(at):
         pixel = subprocess.check_output(["ffmpeg", "-v", "error", "-i", str(mp4),
