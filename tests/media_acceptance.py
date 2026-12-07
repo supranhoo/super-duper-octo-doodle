@@ -74,6 +74,13 @@ def run(browser, folder, title, points):
     print("Chromium played through ended:", played, flush=True)
     page.locator("#mediaEditor > summary").click()
     page.locator("#savedVideoFormat").select_option("mp4")
+    accent = "#ab3545" if title == "Trainee induction" else "#345fab"
+    footer = title + " learning studio"
+    page.locator("#brandPanel > summary").click()
+    page.locator("#profileName").fill(title)
+    page.locator("#profileColor").fill(accent)
+    page.locator("#profileFooter").fill(footer)
+    page.locator("#applyBrand").click()
     page.locator("#savedSlide").select_option(index=1)
     if title == "Trainee induction":
         page.locator("#slideLayout").select_option("timeline")
@@ -118,6 +125,9 @@ def run(browser, folder, title, points):
             shapes = slide_xml.findall(".//p:sp", ns)
             assert any(shape.find(".//a:srgbClr[@val='81A99A']", ns) is not None and
                        shape.find(".//a:ext[@cx='10820400'][@cy='57150']", ns) is not None for shape in shapes)
+        for part in ("ppt/slides/slide1.xml", "ppt/slides/slide2.xml"):
+            xml = archive.read(part).decode()
+            assert footer in xml and accent[1:] in xml.lower()
         notes = ElementTree.fromstring(archive.read("ppt/notesSlides/notesSlide2.xml"))
         assert list(notes.itertext()) == [note, "Pause for questions.", "Source: Training example, page 1", passage]
         assert b"notesSlide2.xml" in archive.read("ppt/slides/_rels/slide2.xml.rels")
@@ -164,6 +174,9 @@ def run(browser, folder, title, points):
     script.value.save_as(script_path)
     cues = script_path.read_text(encoding="utf-8")
     assert cues == f"0:00–0:04  {title}\n{title} scene 1\n\n0:04–0:08  {title}\n{narration}"
+    assert recovered.locator("#profileFooter").input_value() == footer
+    rgb = recovered.locator("#slidePreview").evaluate("(c) => [...c.getContext('2d').getImageData(5,3,1,1).data].slice(0,3)")
+    assert bytes(rgb).hex() == accent[1:]
     assert recovered.locator("#speakerNotes").input_value().startswith(note)
     assert recovered.locator("#sceneTransition").input_value() == "fade"
     with recovered.expect_download() as restored:
