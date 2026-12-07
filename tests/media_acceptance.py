@@ -78,6 +78,8 @@ def run(browser, folder, title, points):
     footer = title + " learning studio"
     page.locator("#brandPanel > summary").click()
     page.locator("#profileName").fill(title)
+    font = "Georgia" if title == "Trainee induction" else "Times New Roman"
+    page.locator("#profileFont").select_option(font)
     page.locator("#profileColor").fill(accent)
     page.locator("#profileFooter").fill(footer)
     page.locator("#applyBrand").click()
@@ -127,6 +129,7 @@ def run(browser, folder, title, points):
                        shape.find(".//a:ext[@cx='10820400'][@cy='57150']", ns) is not None for shape in shapes)
         for part in ("ppt/slides/slide1.xml", "ppt/slides/slide2.xml"):
             xml = archive.read(part).decode()
+            assert f'typeface="{font}"' in xml
             assert footer in xml and accent[1:] in xml.lower()
         notes = ElementTree.fromstring(archive.read("ppt/notesSlides/notesSlide2.xml"))
         assert list(notes.itertext()) == [note, "Pause for questions.", "Source: Training example, page 1", passage]
@@ -174,6 +177,8 @@ def run(browser, folder, title, points):
     script.value.save_as(script_path)
     cues = script_path.read_text(encoding="utf-8")
     assert cues == f"0:00–0:04  {title}\n{title} scene 1\n\n0:04–0:08  {title}\n{narration}"
+    assert recovered.locator("#profileFont").input_value() == font
+    assert font in recovered.locator("#slidePreview").evaluate("(c) => c.getContext(\u00272d\u0027).font")
     assert recovered.locator("#profileFooter").input_value() == footer
     rgb = recovered.locator("#slidePreview").evaluate("(c) => [...c.getContext('2d').getImageData(5,3,1,1).data].slice(0,3)")
     assert bytes(rgb).hex() == accent[1:]
