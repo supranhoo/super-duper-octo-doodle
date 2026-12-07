@@ -71,6 +71,12 @@ def run(browser, folder, title, points):
     if title == "Trainee induction":
         page.locator("#slideLayout").select_option("timeline")
     page.locator("#sceneTransition").select_option("fade")
+    pixel = "() => Array.from(document.getElementById('slidePreview').getContext('2d').getImageData(5,650,1,1).data).slice(0,3)"
+    original = page.evaluate(pixel)
+    page.locator("#previewScene").click()
+    page.wait_for_function("("+pixel+")().join(',') === '16,47,41'")
+    page.wait_for_function("document.getElementById('previewScene').textContent.startsWith('Preview')", timeout=7000)
+    assert page.evaluate(pixel) == original
     page.locator("#slideSource").fill("Training example, page 1")
     page.locator("#slideQuote").fill("A passage absent from the reference")
     page.locator("#applySlide").click()
