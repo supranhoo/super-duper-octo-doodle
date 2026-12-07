@@ -84,7 +84,15 @@ def run(browser, folder, title, points):
     page.locator("#profileFont").select_option(font)
     page.locator("#profileColor").fill(accent)
     page.locator("#profileFooter").fill(footer)
+    import base64
+    logo = page.evaluate("""() => {
+        const c=document.createElement('canvas');c.width=72;c.height=32;
+        const ctx=c.getContext('2d');ctx.fillStyle='#f51192';ctx.fillRect(0,0,72,32);
+        return c.toDataURL().split(',')[1];
+    }""")
+    page.locator("#profileLogo").set_input_files({"name":"synthetic.png","mimeType":"image/png","buffer":base64.b64decode(logo)})
     page.locator("#applyBrand").click()
+    page.wait_for_function("document.getElementById('brandPreset').value !== ''")
     page.locator("#savedSlide").select_option(index=1)
     if title == "Trainee induction":
         assert page.locator("#slideLayout").input_value() == "process"
@@ -138,6 +146,8 @@ def run(browser, folder, title, points):
         for part in ("ppt/slides/slide1.xml", "ppt/slides/slide2.xml"):
             xml = archive.read(part).decode()
             assert f'typeface="{font}"' in xml
+            assert '<p:pic>' in xml and 'r:embed="rId3"' in xml
+            assert archive.read("ppt/media/logo1.png").startswith(b"\x89PNG")
             assert footer in xml and accent[1:] in xml.lower()
         notes = ElementTree.fromstring(archive.read("ppt/notesSlides/notesSlide2.xml"))
         assert list(notes.itertext()) == [note, "Pause for questions.", "Source: Training example, page 1", passage]
@@ -191,6 +201,8 @@ def run(browser, folder, title, points):
     assert recovered.locator("#profileFooter").input_value() == footer
     rgb = recovered.locator("#slidePreview").evaluate("(c) => [...c.getContext('2d').getImageData(5,3,1,1).data].slice(0,3)")
     assert bytes(rgb).hex() == accent[1:]
+    logo_rgb = recovered.locator("#slidePreview").evaluate("(c) => [...c.getContext(\u00272d\u0027).getImageData(1065,692,1,1).data].slice(0,3)")
+    assert bytes(logo_rgb).hex() == "f51192"
     assert recovered.locator("#speakerNotes").input_value().startswith(note)
     assert recovered.locator("#sceneTransition").input_value() == "fade"
     with recovered.expect_download() as restored:
