@@ -78,6 +78,8 @@ def run(browser, folder, title, points):
     page.locator("#slideQuote").fill(passage)
     page.locator("#checkEvidence").click()
     assert "Add a source" in page.locator("#evidenceReport").inner_text()
+    narration = "Explain the example aloud.\nPause before the next point."
+    page.locator("#sceneNarration").fill(narration)
     note = "Ask the group & discuss <evidence>."
     page.locator("#speakerNotes").fill(note + "\nPause for questions.")
     page.locator("#applySlide").click()
@@ -140,6 +142,13 @@ def run(browser, folder, title, points):
     recovered.locator("#mediaEditor > summary").click()
     recovered.locator("#savedSlide").select_option(index=1)
     assert recovered.locator("#slideLayout").input_value() == ("timeline" if title == "Trainee induction" else "comparison")
+    assert recovered.locator("#sceneNarration").input_value() == narration
+    with recovered.expect_download() as script:
+        recovered.locator("#downloadScript").click()
+    script_path = folder / (title + " - Narration.txt")
+    script.value.save_as(script_path)
+    cues = script_path.read_text(encoding="utf-8")
+    assert cues == f"0:00–0:04  {title}\n{title} scene 1\n\n0:04–0:08  {title}\n{narration}"
     assert recovered.locator("#speakerNotes").input_value().startswith(note)
     assert recovered.locator("#sceneTransition").input_value() == "fade"
     with recovered.expect_download() as restored:
