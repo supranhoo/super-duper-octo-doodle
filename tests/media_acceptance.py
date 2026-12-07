@@ -14,7 +14,8 @@ def run(browser, folder, title, points):
     page.route("http://localhost/**", lambda route: route.fulfill(
         body=Path("index.html").read_text(encoding="utf-8"), content_type="text/html"
     ) if route.request.url.endswith("/") else route.fulfill(json=[]))
-    slide = {"title": title, "layout": "comparison", "items": points}
+    layout = "timeline" if title == "Trainee induction" else "action"
+    slide = {"title": title, "layout": layout, "items": points}
     deck_requests = []
     def generation(route):
         video = route.request.url.endswith("/video")
