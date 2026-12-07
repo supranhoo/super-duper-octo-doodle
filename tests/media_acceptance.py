@@ -59,9 +59,21 @@ def run(browser, folder, title, points):
     page.locator("#applySlide").click()
     assert "exact supporting passage" in page.locator("#slideFeedback").inner_text()
     page.locator("#slideQuote").fill(passage)
+    page.locator("#checkEvidence").click()
+    assert "Add a source" in page.locator("#evidenceReport").inner_text()
     note = "Ask the group & discuss <evidence>."
     page.locator("#speakerNotes").fill(note + "\nPause for questions.")
     page.locator("#applySlide").click()
+    page.locator("#checkEvidence").click()
+    report = page.locator("#evidenceReport").inner_text()
+    if title == "Calibration KPI":
+        assert "96" in report and "absent from the passage" in report
+    else:
+        assert "Passage located" in report
+    page.locator("#reference").fill("Revised synthetic source")
+    page.locator("#checkEvidence").click()
+    assert "missing from the current draft" in page.locator("#evidenceReport").inner_text()
+    page.locator("#reference").fill(passage)
     with page.expect_download() as annotated:
         page.locator("#savedPpt").click()
     annotated.value.save_as(pptx)
