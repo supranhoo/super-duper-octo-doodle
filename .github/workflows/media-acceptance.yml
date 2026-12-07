@@ -32,6 +32,26 @@ jobs:
             pages=$(pdfinfo "${deck%.pptx}.pdf" | awk '/^Pages:/ {print $2}')
             test "$pages" = 2
           done
+      - name: Validate exported decks with the Open XML SDK
+        working-directory: ${{ runner.temp }}
+        run: |
+          dotnet new console -o validate-decks --framework net8.0
+          cd validate-decks
+          dotnet add package DocumentFormat.OpenXml --version 3.3.0
+          cat > Program.cs <<'CS'
+          using DocumentFormat.OpenXml.Packaging;
+          using DocumentFormat.OpenXml.Validation;
+          var validator = new OpenXmlValidator();
+          foreach (var path in args) {
+              using var deck = PresentationDocument.Open(path, false);
+              var errors = validator.Validate(deck).ToList();
+              Console.WriteLine($"{Path.GetFileName(path)}: {errors.Count} validation errors");
+              foreach (var error in errors)
+                  Console.WriteLine($"{error.Part?.Uri} {error.Path?.XPath}: {error.Description}");
+              if (errors.Count > 0) Environment.ExitCode = 1;
+          }
+          CS
+          dotnet run -- ../studio-exports/*.pptx
       - uses: actions/upload-artifact@v4
         if: always()
         with:
