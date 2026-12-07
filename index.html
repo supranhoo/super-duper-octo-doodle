@@ -616,6 +616,15 @@ function mediaDownload(blob,title,ext){
   link.href=url;link.download=(title||'Presentation')+'.'+ext;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function validText(value,max){return typeof value==='string' && value.trim().length>0 && value.length<=max;}
+function saveGeneratedMedia(id,doc,slides,storyboard){
+  const next={...doc,aiSlides:slides};
+  if(storyboard)next.storyboard=storyboard;
+  else delete next.storyboard;
+  if(!persist('doc/'+id,next))throw Error('Could not save the generated media. Your previous slides and storyboard were kept.');
+  doc.aiSlides=slides;
+  if(storyboard)doc.storyboard=storyboard;
+  else delete doc.storyboard;
+}
 async function createMedia(video,useOutline=false){
   const id=documentId, doc=docs.get(id), title=field('title').value.trim()||'Presentation';
   const brief=field('brief').value, reference=field('reference').value, draft=field('draft').value;
@@ -646,12 +655,12 @@ async function createMedia(video,useOutline=false){
     if(!video){
       if(!validText(plan.title,200)||!Array.isArray(plan.slides)||plan.slides.length<1||plan.slides.length>12||!plan.slides.every(s=>validText(s.title,160)&&['insight','comparison','process'].includes(s.layout)&&Array.isArray(s.items)&&s.items.length>=2&&s.items.length<=3&&s.items.every(p=>validText(p.label,90)&&validText(p.detail,220))))throw Error('The slide plan could not be rendered. See Generation usage before retrying.');
       const deck=[{title:plan.title,cover:true,lines:[]},...plan.slides.map(s=>({title:s.title,layout:s.layout,items:s.items,lines:s.items.map(p=>p.label+' — '+p.detail)}))];
-      const blob=pptxDocument(deck);doc.aiSlides=deck;delete doc.storyboard;persist('doc/'+id,doc);mediaDownload(blob,plan.title,'pptx');refreshMediaEditor();
+      const blob=pptxDocument(deck);saveGeneratedMedia(id,doc,deck,null);mediaDownload(blob,plan.title,'pptx');refreshMediaEditor();
       status.textContent=deck.length+' editable slides downloaded. Video will use this saved deck.';
     }else{
       if(!Array.isArray(plan.scenes)||plan.scenes.length!==slides.length||!plan.scenes.every((s,i)=>s.index===i&&validText(s.caption,220)&&Number.isInteger(s.seconds)&&s.seconds>=4&&s.seconds<=15))throw Error('The storyboard did not match the slide sequence. See Generation usage before retrying.');
       const scenes=slides.map((s,i)=>({...s,caption:plan.scenes[i].caption,seconds:plan.scenes[i].seconds}));
-      doc.aiSlides=slides;doc.storyboard=plan.scenes.map(({caption,seconds})=>({caption,seconds}));persist('doc/'+id,doc);refreshMediaEditor();
+      saveGeneratedMedia(id,doc,slides,plan.scenes.map(({caption,seconds})=>({caption,seconds})));refreshMediaEditor();
       status.textContent='Recording the captioned video. Keep this tab visible.';
       mediaDownload(await slideVideo(scenes),slides[0].title,'webm');status.textContent='Captioned video downloaded.';
     }
